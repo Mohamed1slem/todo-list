@@ -5,9 +5,9 @@
 **Program:** Master 1 Software Engineering  
 **Course:** Software Design Methods and Design Patterns (MCLDP)  
 **Academic Year:** 2026–2027  
-**Student Name:** [Fill Your Full Name]  
-**Group:** [Fill Your Group]  
-**Repository URL:** [Fill Your Git Repository URL]  
+**Student Names:** Khimkhem Mohamed Islem & Mechiakh Mohamed Ouassim  
+**Group:** Group 2  
+**Repository URL:** https://github.com/Mohamed1slem/todo-list  
 
 ---
 

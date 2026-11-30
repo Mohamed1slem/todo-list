@@ -1,5 +1,7 @@
 # MCLDP Lab 01 — To-Do List Management System (MVC + 4 GoF Design Patterns)
 
+**Authors:** Khimkhem Mohamed Islem & Mechiakh Mohamed Ouassim | **Group:** Group 2 | **Program:** Master 1 Software Engineering (Abdelhamid Mehri University — Constantine 2)
+
 An interactive **Java 21** To-Do List Management Application built following the classic **Model-View-Controller (MVC)** architectural pattern and applying four **Gang of Four (GoF)** design patterns across all three categories:
 
 1. **Creational — Builder (`Task.Builder`)**: Fluent construction of immutable `Task` objects with default values and centralized validation inside `build()`.
