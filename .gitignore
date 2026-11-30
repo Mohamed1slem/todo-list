@@ -1,0 +1,18 @@
+# Compiled Java build output
+project/target/
+*.class
+
+# Runtime generated data & exports
+project/tasks_data.json
+project/tasks_export.csv
+project/tasks_export.json
+
+# Personal oral defense & study notes (keep local only)
+study-and-defense/
+
+# OS & IDE files
+.DS_Store
+Thumbs.db
+.idea/
+*.iml
+.vscode/

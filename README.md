@@ -1,0 +1,101 @@
+# MCLDP Lab 01 — To-Do List Management System (MVC + 4 GoF Design Patterns)
+
+An interactive **Java 21** To-Do List Management Application built following the classic **Model-View-Controller (MVC)** architectural pattern and applying four **Gang of Four (GoF)** design patterns across all three categories:
+
+1. **Creational — Builder (`Task.Builder`)**: Fluent construction of immutable `Task` objects with default values and centralized validation inside `build()`.
+2. **Structural — Adapter (`CsvTaskExportAdapter`, `JsonTaskExportAdapter`)**: Adapts **Apache Commons CSV** (`CSVPrinter`) and **Google Gson** (`Gson`) behind the domain `TaskExporter` interface at the Model boundary.
+3. **Behavioral — Command (`Command`, `CommandHistory`, `AddTaskCommand`, `EditTaskCommand`, `ToggleTaskStatusCommand`, `DeleteTaskCommand`)**: Encapsulates reversible task mutations with multi-step **Undo / Redo** stacks and exact index/ID restoration.
+4. **Behavioral — Observer (`TaskSubject`, `TaskObserver`, `TaskConsoleView`, `TaskStatsObserver`)**: Implements classic MVC Model-to-View synchronization where `TaskModel` notifies subscribed observers automatically on every mutation and undo/redo without depending on View or Controller packages.
+
+---
+
+## Repository Structure
+
+```text
+.
+├── README.md                          # Repository overview & quick-start guide
+├── .gitignore
+├── project/                           # Java 21 Maven project & helper scripts
+│   ├── pom.xml
+│   ├── README.md
+│   ├── compile.bat / run.bat / test.bat
+│   ├── lib/                           # Apache Commons CSV 1.10, Gson 2.11, JUnit 5.11
+│   └── src/
+│       ├── main/java/com/todolist/
+│       │   ├── Main.java
+│       │   ├── model/                 # Task, Task.Builder, Priority, TaskModel, storage/, export/, observer/
+│       │   ├── view/                  # TaskView, TaskConsoleView, TaskStatsObserver
+│       │   └── controller/            # TaskController, command/
+│       └── test/java/com/todolist/    # 5 JUnit 5 test suites (21 tests)
+└── report/                            # Lab report & per-pattern UML diagrams
+    ├── REPORT.md
+    ├── Report_Lab01_MCLDP.docx
+    ├── Report_Lab01_MCLDP.pdf
+    ├── UML_MVC_Architecture.png
+    ├── UML_Class_Builder.png
+    ├── UML_Class_Adapter.png
+    ├── UML_Class_Command.png
+    ├── UML_Class_Observer.png
+    └── UML_Sequence_Diagram.png
+```
+
+---
+
+## Quick Start (Build, Test, and Run)
+
+All commands run from the `project/` directory (requires **JDK 21+**):
+
+```bash
+cd project
+```
+
+### Option A — Windows Helper Scripts (No Maven Required)
+```bat
+test.bat
+run.bat
+```
+
+### Option B — Apache Maven
+```bash
+mvn test
+mvn compile exec:java
+```
+
+*(See [project/README.md](project/README.md) for standalone `javac`/`java` commands on Linux and macOS.)*
+
+---
+
+## Automated Test Results (21 / 21 Passing)
+
+| Test Suite | Result | What It Verifies |
+| :--- | :---: | :--- |
+| `TaskBuilderTest` | 5 / 5 | Required title, defaults, optional fields, validation exceptions, immutable tags, `Builder.from()` |
+| `CommandHistoryTest` | 6 / 6 | Add/Edit/Toggle/Delete execute, undo (exact index/ID preservation), redo, stack clearing, failed command safety |
+| `TaskExporterAdapterTest` | 3 / 3 | Apache Commons CSV RFC 4180 escaping, Google Gson JSON output, adapter swapping, UTF-8 file export |
+| `TaskObserverTest` | 5 / 5 | Multi-observer broadcasts on mutations, automatic Undo/Redo notifications, unsubscribe, duplicate guard |
+| `MvcArchitectureTest` | 2 / 2 | Zero View/Controller imports or console printing in Model; Controller depends solely on `TaskView` |
+| **Total** | **21 / 21** | **0 failed, 0 skipped** |
+
+---
+
+## Report & UML Diagrams
+
+- **Written Report:** [report/REPORT.md](report/REPORT.md) | [report/Report_Lab01_MCLDP.pdf](report/Report_Lab01_MCLDP.pdf)
+
+### High-Level MVC Architecture Overview
+![MVC Architecture Overview](report/UML_MVC_Architecture.png)
+
+### Creational Pattern — Builder
+![Builder Class Diagram](report/UML_Class_Builder.png)
+
+### Structural Pattern — Adapter
+![Adapter Class Diagram](report/UML_Class_Adapter.png)
+
+### Behavioral Pattern — Command
+![Command Class Diagram](report/UML_Class_Command.png)
+
+### Behavioral Pattern — Observer
+![Observer Class Diagram](report/UML_Class_Observer.png)
+
+### Runtime Sequence Diagram (Command Execute & Undo + Observer Broadcast)
+![UML Sequence Diagram](report/UML_Sequence_Diagram.png)
