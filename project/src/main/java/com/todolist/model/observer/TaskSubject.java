@@ -3,7 +3,7 @@ package com.todolist.model.observer;
 /**
  * <b>Behavioral Pattern (Observer): Subject Interface.</b>
  *
- * <p>Declares observer subscription and broadcast operations for a task model subject.</p>
+ * <p>Declares observer subscription and event broadcast operations for a task model subject.</p>
  */
 public interface TaskSubject {
 
@@ -22,9 +22,10 @@ public interface TaskSubject {
     void removeObserver(TaskObserver observer);
 
     /**
-     * Broadcasts the latest immutable task snapshot and event description to all observers.
+     * Broadcasts a typed {@link TaskEvent} carrying the latest immutable task snapshot
+     * and change metadata to all attached observers.
      *
-     * @param eventMessage summary of the state change
+     * @param event immutable event describing the state change
      */
-    void notifyObservers(String eventMessage);
+    void notifyObservers(TaskEvent event);
 }

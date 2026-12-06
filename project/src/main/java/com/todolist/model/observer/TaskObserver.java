@@ -1,22 +1,19 @@
 package com.todolist.model.observer;
 
-import com.todolist.model.Task;
-import java.util.List;
-
 /**
  * <b>Behavioral Pattern (Observer): Observer Interface.</b>
  *
  * <p>Defines the callback contract for listeners interested in state changes inside a
- * {@link TaskSubject}. Keeping this interface in the Model layer allows presentation
- * components to subscribe without introducing Model-to-UI dependencies.</p>
+ * {@link TaskSubject}. Keeping this interface in the Model layer allows multiple independent
+ * Swing windows, console views, and persistent audit loggers to subscribe without introducing
+ * Model-to-UI or Model-to-Controller dependencies.</p>
  */
 public interface TaskObserver {
 
     /**
-     * Called automatically whenever the observed task list changes.
+     * Called automatically whenever the observed task model changes.
      *
-     * @param tasks        immutable snapshot of all current tasks
-     * @param eventMessage concise description of the model change that occurred
+     * @param event immutable event describing what changed and containing the latest task snapshot
      */
-    void onTasksChanged(List<Task> tasks, String eventMessage);
+    void onTasksChanged(TaskEvent event);
 }

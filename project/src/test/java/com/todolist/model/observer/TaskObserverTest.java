@@ -8,27 +8,31 @@ import com.todolist.model.Task;
 import com.todolist.model.TaskModel;
 import com.todolist.model.storage.TaskStorage;
 import com.todolist.view.TaskStatsObserver;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Unit tests verifying the Behavioral Observer pattern across {@link TaskModel},
- * {@link TaskSubject}, {@link TaskObserver}, and {@link TaskStatsObserver}.
+ * {@link TaskSubject}, {@link TaskObserver}, {@link TaskEvent},
+ * {@link AuditFileLoggerObserver}, and {@link TaskStatsObserver}.
  */
 class TaskObserverTest {
 
     private static final class RecordingObserver implements TaskObserver {
-        private final List<String> events = new ArrayList<>();
-        private final List<Integer> sizes = new ArrayList<>();
+        private final List<TaskEvent> events = new ArrayList<>();
 
         @Override
-        public void onTasksChanged(List<Task> tasks, String eventMessage) {
-            events.add(eventMessage);
-            sizes.add(tasks.size());
+        public void onTasksChanged(TaskEvent event) {
+            events.add(event);
         }
     }
 
@@ -47,8 +51,9 @@ class TaskObserverTest {
                 .build());
 
         assertEquals(1, recorder.events.size());
-        assertTrue(recorder.events.get(0).contains("added"));
-        assertEquals(1, recorder.sizes.get(0));
+        assertEquals(TaskEvent.EventType.ADDED, recorder.events.get(0).getType());
+        assertTrue(recorder.events.get(0).getMessage().contains("added"));
+        assertEquals(1, recorder.events.get(0).getSnapshot().size());
         assertEquals(1, statsObserver.getTotalTasks());
         assertEquals(1, statsObserver.getHighPriorityTasks());
         assertEquals(1, statsObserver.getPendingTasks());
@@ -61,7 +66,8 @@ class TaskObserverTest {
         assertTrue(model.replaceTask(completed));
 
         assertEquals(2, recorder.events.size());
-        assertTrue(recorder.events.get(1).contains("updated"));
+        assertEquals(TaskEvent.EventType.UPDATED, recorder.events.get(1).getType());
+        assertTrue(recorder.events.get(1).getMessage().contains("updated"));
         assertEquals(1, statsObserver.getCompletedTasks());
         assertEquals(0, statsObserver.getPendingTasks());
         assertEquals(0, statsObserver.getHighPriorityTasks());
@@ -69,8 +75,9 @@ class TaskObserverTest {
         assertTrue(model.deleteTask(added.getId()).isPresent());
 
         assertEquals(3, recorder.events.size());
-        assertTrue(recorder.events.get(2).contains("deleted"));
-        assertEquals(0, recorder.sizes.get(2));
+        assertEquals(TaskEvent.EventType.DELETED, recorder.events.get(2).getType());
+        assertTrue(recorder.events.get(2).getMessage().contains("deleted"));
+        assertEquals(0, recorder.events.get(2).getSnapshot().size());
         assertEquals(0, statsObserver.getTotalTasks());
     }
 
@@ -91,13 +98,36 @@ class TaskObserverTest {
 
         assertTrue(history.undo().isPresent());
         assertEquals(3, recorder.events.size());
-        assertTrue(recorder.events.get(2).contains("restored"));
+        assertEquals(TaskEvent.EventType.RESTORED, recorder.events.get(2).getType());
+        assertTrue(recorder.events.get(2).getMessage().contains("restored"));
         assertEquals(1, statsObserver.getTotalTasks());
 
         assertTrue(history.redo().isPresent());
         assertEquals(4, recorder.events.size());
-        assertTrue(recorder.events.get(3).contains("deleted"));
+        assertEquals(TaskEvent.EventType.DELETED, recorder.events.get(3).getType());
+        assertTrue(recorder.events.get(3).getMessage().contains("deleted"));
         assertEquals(0, statsObserver.getTotalTasks());
+    }
+
+    @Test
+    void auditFileLoggerObserverPersistsEventsToDisk(@TempDir Path tempDir) throws IOException {
+        Path auditFile = tempDir.resolve("task_audit.log");
+        TaskModel model = new TaskModel(new TaskStorage());
+        AuditFileLoggerObserver auditLogger = new AuditFileLoggerObserver(auditFile);
+        model.addObserver(auditLogger);
+
+        Task added = model.addTask(new Task.Builder("Audit Me").priority(Priority.HIGH).build());
+        model.deleteTask(added.getId());
+
+        assertNull(auditLogger.getLastError());
+        assertEquals(2, auditLogger.getRecordedEntries().size());
+        assertTrue(Files.exists(auditFile));
+
+        List<String> lines = Files.readAllLines(auditFile);
+        assertEquals(2, lines.size());
+        assertTrue(lines.get(0).contains("[ADDED]"));
+        assertTrue(lines.get(0).contains("Audit Me"));
+        assertTrue(lines.get(1).contains("[DELETED]"));
     }
 
     @Test

@@ -1,213 +1,202 @@
-# Lab Report: Lab 01 — MCLDP Design Patterns & MVC Architecture
-
-**University:** Abdelhamid Mehri University, Constantine 2  
-**Faculty:** Faculty of NTIC, TLSI Department  
-**Program:** Master 1 Software Engineering  
-**Course:** Software Design Methods and Design Patterns (MCLDP)  
-**Academic Year:** 2026–2027  
-**Student Names:** Khimkhem Mohamed Islem & Mechiakh Mohamed Ouassim  
-**Group:** Group 2  
-**Repository URL:** https://github.com/Mohamed1slem/todo-list  
+# Lab 01 Technical Report: GoF Design Patterns and Strict MVC Architecture in a Multi-Window To-Do List System
 
 ---
 
-## 1. Description of the Application
+## Title Page
 
-The application is an interactive command-line **To-Do List Management System** written in **Java 21** following the **Model-View-Controller (MVC)** architectural pattern. Domain data, JSON persistence, external format adapters, observer interfaces, console UI, live statistics, and reversible user commands are cleanly separated into dedicated packages.
-
-### Main Features
-- **Add Task:** Create validated tasks with a required title and optional description, priority (`LOW`, `MEDIUM`, `HIGH`), ISO due date (`YYYY-MM-DD`), category, and deduplicated tags.
-- **Edit & Toggle Tasks:** Update any attribute of an existing task or switch completion status between pending and completed.
-- **Delete & Filter Tasks:** Remove tasks by numeric ID and filter tasks by status, priority, or category.
-- **Undo & Redo with Command History:** Reverse or reapply any mutating action (add, edit, status toggle, delete) and inspect both undo and redo stacks.
-- **Classic MVC Auto-Sync (Observer):** Whenever `TaskModel` changes (via Add, Edit, Toggle, Delete, Undo, or Redo), it automatically broadcasts an immutable snapshot to `TaskConsoleView` (re-rendering the list) and `TaskStatsObserver` (updating live totals and high-priority counts).
-- **CSV & JSON Export:** Export tasks to `tasks_export.csv` (using Apache Commons CSV) or `tasks_export.json` (using Google Gson).
-- **Persistence:** `TaskStorage(Path)` loads tasks from `tasks_data.json` on startup and writes changes after every mutation; `TaskStorage()` runs in memory for isolated unit tests.
+- **Report Title:** Lab 01 — GoF Design Patterns and Strict MVC Architecture: Multi-Window To-Do List Management System (Java 21)
+- **Authors:** Khimkhem Mohamed Islem & Mechiakh Mohamed Ouassim (Group 2)
+- **Recipient:** Course Instructor — Software Design Methods and Design Patterns (MCLDP)
+- **Institution:** Abdelhamid Mehri University, Constantine 2 — Faculty of NTIC, TLSI Department, Master 1 Software Engineering
+- **Date:** December 2026 (Academic Year 2026–2027)
+- **Source Repository:** https://github.com/Mohamed1slem/todo-list
 
 ---
 
-## 2. MVC Architecture and Layer Distribution
+## Table of Contents
 
-| MVC Layer | Classes / Interfaces | Responsibilities & Dependency Rules |
+1. Executive Summary (Abstract)
+2. Introduction
+3. Architectural Design: Strict MVC and Dependency Isolation
+4. GoF Design Patterns Applied
+   - 4.1 Creational Pattern: Builder (`Task.Builder`)
+   - 4.2 Structural Pattern: Adapter (`CsvTaskExportAdapter` & `JsonTaskExportAdapter`)
+   - 4.3 Behavioral Pattern: Command (`Command` & `CommandHistory`)
+   - 4.4 Behavioral Pattern: Observer (`TaskSubject`, `TaskObserver`, `TaskEvent`, `AuditFileLoggerObserver` & 3 Swing Windows)
+   - 4.5 Pattern Selection Summary
+5. UML Modeling and Behavioral Trace
+6. Verification, Build, and Automated Test Results
+7. Conclusion
+8. Recommendations and Next Steps
+9. References (IEEE)
+10. Appendix A: Build, Execution, and Project Structure
+
+---
+
+## 1. Executive Summary (Abstract)
+
+This technical report documents the design, implementation, and verification of a Java 21 **To-Do List Management System** structured under strict **Model-View-Controller (MVC)** separation and four Gang of Four (GoF) design patterns: **Builder**, **Adapter**, **Command**, and **Observer** [1]. The primary engineering objective is to demonstrate how each pattern resolves a concrete architectural problem without violating layer boundaries.
+
+The Model layer (`com.todolist.model`) maintains zero dependencies on user interface or controller packages, enforced programmatically through `MvcArchitectureTest`. In particular, the **Observer** pattern broadcasts immutable `TaskEvent` payloads from `TaskModel` (Concrete Subject) to four decoupled subscribers: three independent Java Swing windows (`TaskManagerFrame`, `LiveStatsDashboardFrame`, `ActivityAlertsFrame`) updating on the Event Dispatch Thread [3] and a persistent disk audit logger (`AuditFileLoggerObserver` writing to `task_audit.log`).
+
+Automated verification confirms that all **22 JUnit 5 tests across 5 test suites pass** with zero failures or skipped cases. Future iterations should introduce a SQLite persistence adapter, scheduled deadline notifications, and automated headless Swing UI tests.
+
+---
+
+## 2. Introduction
+
+### 2.1 Context
+Interactive desktop applications frequently suffer from tight coupling between business state, third-party serialization libraries, undo/redo logic, and multiple synchronized views. When user interface windows directly mutate domain structures or manually refresh sibling windows, maintenance cost rises and automated unit testing becomes impractical.
+
+### 2.2 Objectives
+The objectives of Lab 01 are to:
+1. Enforce strict MVC separation across `model`, `view`, and `controller` packages with verifiable dependency rules.
+2. Apply one Creational (**Builder**), one Structural (**Adapter**), and two Behavioral (**Command** and **Observer**) GoF design patterns to justified architectural problems.
+3. Document static and dynamic structures using standard UML 2.5 diagrams and verify correctness through an automated JUnit 5 test suite.
+
+### 2.3 Scope
+The system delivers a multi-window Java 21 Swing desktop application (with an optional `--cli` terminal mode) supporting task creation, editing, status toggling, deletion, filtering, multi-step undo/redo, live productivity metrics, real-time event/overdue alerting, persistent disk auditing (`task_audit.log`), JSON storage (`tasks_data.json`), and RFC 4180 CSV / JSON export.
+
+---
+
+## 3. Architectural Design: Strict MVC and Dependency Isolation
+
+Dependencies flow strictly from the View and Controller layers toward the Model layer. Neither the Model nor its sub-packages import classes from `com.todolist.view` or `com.todolist.controller`, and no Model or Controller class writes directly to `System.out` or `System.err`. Table 1 summarizes layer ownership and dependency constraints.
+
+**Table 1.** MVC Layer Distribution, Owned Classes, and Dependency Rules.
+
+| MVC Layer | Packages & Classes | Responsibilities & Dependency Rules |
 | :--- | :--- | :--- |
-| **Model** (`com.todolist.model`) | `Task`, `Task.Builder`, `Priority`, `TaskModel`, `TaskStorage`, `TaskSubject`, `TaskObserver`, `TaskExporter`, `CsvTaskExportAdapter`, `JsonTaskExportAdapter` | Owns domain entities, validation, filtering, JSON file storage, export adapters, and Observer broadcasting. Imports nothing from `view` or `controller` and performs zero console printing. |
-| **View** (`com.todolist.view`) | `TaskView` (interface), `TaskConsoleView`, `TaskStatsObserver` | Renders menus, task tables, live stats summaries, command history, and export output; reads terminal input; implements `TaskObserver` to react automatically to Model changes. |
-| **Controller** (`com.todolist.controller`) | `TaskController`, `Command`, `CommandHistory`, `AddTaskCommand`, `EditTaskCommand`, `ToggleTaskStatusCommand`, `DeleteTaskCommand` | Translates user choices from `TaskView` into `Command` executions on `TaskModel` via `CommandHistory`. Relies on Model Observer broadcasts rather than manual view-refresh calls after mutations, and depends only on `TaskView`. |
+| **Model** | `com.todolist.model`, `.export`, `.observer`, `.storage`: `Task`, `Task.Builder`, `Priority`, `TaskModel`, `TaskStorage`, `TaskSubject`, `TaskObserver`, `TaskEvent`, `AuditFileLoggerObserver`, `TaskExporter`, `CsvTaskExportAdapter`, `JsonTaskExportAdapter` | Owns domain entities, centralized validation, filtering, JSON persistence, export adapters, typed Observer broadcasting, and persistent disk audit logging (`task_audit.log`). Zero imports from View or Controller. |
+| **View** | `com.todolist.view`, `com.todolist.view.swing`: `TaskManagerFrame`, `LiveStatsDashboardFrame`, `ActivityAlertsFrame`, `TaskView`, `TaskConsoleView`, `TaskStatsObserver` | Renders three independent Swing GUI windows (plus optional `--cli` console UI). Implements `TaskObserver` to refresh on the Swing Event Dispatch Thread upon `TaskEvent` broadcasts. |
+| **Controller** | `com.todolist.controller`, `.command`: `TaskGuiController`, `TaskController`, `Command`, `CommandHistory`, `AddTaskCommand`, `EditTaskCommand`, `ToggleTaskStatusCommand`, `DeleteTaskCommand` | Translates user actions into validated `Task.Builder` instances, executes reversible commands via `CommandHistory`, and selects export adapters. Never manually refreshes sibling windows. |
 
 ---
 
-## 3. Design Patterns Used
+## 4. GoF Design Patterns Applied
 
-### 3.1 Creational Pattern: Builder (`Task.Builder`)
+### 4.1 Creational Pattern: Builder (`Task.Builder`)
+**Location:** Model layer (`com.todolist.model.Task.Builder`).
 
-**Where it is applied:** Creation and immutable copying of `Task` objects (`com.todolist.model.Task.Builder`).
+**Problem Solved:** A `Task` entity contains one mandatory field (`title`) and seven optional or defaulted fields (`id`, `description`, `priority`, `dueDate`, `category`, `tags`, `completed`). Validation invariants—rejecting blank titles, titles exceeding 200 characters, invalid ISO-8601 dates, negative identifiers, or blank tags—must execute in one centralized boundary before any instance exists.
 
-**Problem solved:** A `Task` has one required field (`title`) and seven optional or defaulted fields (`id`, `description`, `priority`, `dueDate`, `category`, `tags`, `completed`). Validation rules—rejecting blank titles, titles exceeding 200 characters, invalid ISO dates, negative IDs, or blank tags—must run in one place before an object becomes usable.
+**Rejected Alternative:** Telescoping constructors reduce readability and invite positional argument errors; public mutable setters allow partially initialized objects and compromise Undo/Redo snapshot integrity.
 
-**Simpler alternative rejected and why:** A multi-parameter constructor (`new Task(0, "Title", "", Priority.MEDIUM, null, "General", List.of(), false)`) is hard to read and easy to call with swapped arguments. Public setters on a mutable `Task` allow half-initialized or invalid objects to exist before validation completes and break Undo/Redo snapshot safety.
+**Implementation:** `Task` is immutable (`private final` fields, unmodifiable tag list, private constructor). `Task.Builder` provides a fluent API plus `Builder.from(Task)` for safe edited copies and validates all invariants in `build()`.
 
-**How it is implemented:** `Task` is immutable (`private final` fields, unmodifiable tag list, private constructor). Its nested `Task.Builder` requires `title`, offers fluent optional setters and `Builder.from(Task)` for edited copies, and validates every invariant inside `build()`:
+### 4.2 Structural Pattern: Adapter (`CsvTaskExportAdapter` & `JsonTaskExportAdapter`)
+**Location:** Model boundary (`com.todolist.model.export`).
 
-```java
-Task task = new Task.Builder("Review GoF Design Patterns slides")
-        .description("Study Builder, Adapter, Command, and Observer patterns")
-        .priority(Priority.HIGH)
-        .dueDate("2026-11-30")
-        .category("University")
-        .tags(List.of("mcldp", "slides"))
-        .build();
-```
+**Problem Solved:** Third-party libraries—Apache Commons CSV (`CSVPrinter`, `CSVFormat`) [4] and Google Gson (`Gson`) [5]—expose incompatible APIs that have no awareness of `Task` or Java 21 `LocalDate` formatting.
 
-**Where it sits in MVC:** Model layer (`com.todolist.model`).
+**Rejected Alternative:** Hand-written CSV string concatenation mixes formatting into `TaskModel` and breaks on embedded commas or double quotes; calling third-party APIs inside the Controller tightly couples control logic to external vendors.
 
----
+**Implementation:** Both adapters implement the domain `TaskExporter` interface (`export(List<Task>)`, `getFormatName()`, `getFileExtension()`), translating immutable `Task` lists into RFC 4180 CSV or pretty-printed JSON.
 
-### 3.2 Structural Pattern: Adapter (`CsvTaskExportAdapter` & `JsonTaskExportAdapter`)
+### 4.3 Behavioral Pattern: Command (`Command` & `CommandHistory`)
+**Location:** Controller layer (`com.todolist.controller.command`), with `TaskModel` acting as Receiver.
 
-**Where it is applied:** Exporting the task list to CSV and JSON files (`com.todolist.model.export`).
+**Problem Solved:** Users require reliable multi-step Undo and Redo across additions, edits, status toggles, and deletions, including restoring deleted tasks at their exact prior index.
 
-**Problem solved:** External libraries—**Apache Commons CSV** (`CSVPrinter`, `CSVFormat`) and **Google Gson** (`Gson`)—work with raw arrays, maps, and strings, and have no knowledge of `Task` or Java 21 `LocalDate` serialization constraints. The application needs its own `TaskExporter` interface.
+**Rejected Alternative:** Deep-cloning the entire task list on every edit wastes memory; a monolithic `switch` statement in the Controller scatters reversal logic and violates the Open/Closed Principle [2].
 
-**Simpler alternative rejected and why:** Building CSV strings manually in `TaskModel` mixes formatting concerns into business logic and fails when titles or descriptions contain commas, double quotes, or line breaks. Calling `CSVPrinter` or `Gson` directly inside `TaskController` couples the controller to third-party APIs. Modifying those libraries directly is impossible because we do not own them.
+**Implementation:** `Command` declares `execute()`, `undo()`, and `getDescription()`. Four concrete commands (`AddTaskCommand`, `EditTaskCommand`, `ToggleTaskStatusCommand`, `DeleteTaskCommand`) store minimal reversal state, while `CommandHistory` manages `undoStack` and `redoStack`.
 
-**How it is implemented:** `TaskExporter` defines `export(List<Task>)`, `getFormatName()`, and `getFileExtension()`. `CsvTaskExportAdapter` translates each `Task` into columns passed to `CSVPrinter` for RFC 4180 quoting; `JsonTaskExportAdapter` maps each `Task` to an ordered map (with ISO-formatted `dueDate`) passed to `Gson`:
+### 4.4 Behavioral Pattern: Observer (`TaskSubject`, `TaskObserver`, `TaskEvent`, `AuditFileLoggerObserver` & 3 Swing Windows)
+**Location:** Contracts and persistent logger in `com.todolist.model.observer`; Concrete Subject in `TaskModel`; three GUI Concrete Observers in `com.todolist.view.swing`.
 
-```java
-try (CSVPrinter printer = new CSVPrinter(out, csvFormat)) {
-    for (Task task : tasks) {
-        printer.printRecord(task.getId(), task.getTitle(), task.getDescription(),
-                task.getPriority().name(),
-                task.getDueDate() != null ? task.getDueDate().toString() : "",
-                task.getCategory(), String.join("; ", task.getTags()),
-                task.isCompleted() ? "COMPLETED" : "PENDING");
-    }
-}
-```
+**Problem Solved:** Whenever any mutation or Undo/Redo alters `TaskModel`, four independent subsystems must react immediately: (1) `TaskManagerFrame` refreshes the main task table and Undo/Redo button states; (2) `LiveStatsDashboardFrame` recalculates Total, Completed, Pending, High-Priority, Overdue KPIs, completion percentage, and category counts; (3) `ActivityAlertsFrame` streams the live event feed and updates overdue/high-priority alert banners; and (4) `AuditFileLoggerObserver` appends a timestamped line to `task_audit.log` on disk. Under strict MVC, `TaskModel` must not import any Swing window or controller.
 
-**Where it sits in MVC:** Model boundary (`com.todolist.model.export`). The controller only selects which exporter instance to pass to `TaskModel.exportTasksToFile(...)`.
+**Rejected Alternatives:**
+- *Manual cross-window refresh calls in the Controller:* Introduces severe tight coupling between independent windows and mixes disk auditing into UI control logic.
+- *Periodic timer polling from each Swing window:* Wastes CPU cycles, introduces visible latency, and fails to capture transient events (such as Undo/Redo) reliably for persistent auditing.
 
----
+**Implementation:** `TaskModel` implements `TaskSubject` and broadcasts immutable `TaskEvent` payloads (`ADDED`, `UPDATED`, `DELETED`, `RESTORED`) via `notifyObservers(TaskEvent)`. All three Swing windows safely dispatch UI updates via `SwingUtilities.invokeLater(...)` [3], while `AuditFileLoggerObserver` writes directly to `task_audit.log`.
 
-### 3.3 Behavioral Pattern: Command (`Command`, `CommandHistory` & 4 Concrete Commands)
+### 4.5 Pattern Selection Summary
+Table 2 consolidates all four patterns, their rejected alternatives, and their MVC layer placement.
 
-**Where it is applied:** All mutating actions—`AddTaskCommand`, `EditTaskCommand`, `ToggleTaskStatusCommand`, `DeleteTaskCommand`—managed by `CommandHistory`.
+**Table 2.** Summary of GoF Design Patterns, Rejected Alternatives, and MVC Placement.
 
-**Problem solved:** Users must be able to undo and redo additions, edits, status toggles, and deletions cleanly, restoring deleted tasks at their exact original position and restoring prior field values.
-
-**Simpler alternative rejected and why:** Cloning the full task list before each command wastes memory and leaks storage concerns into the controller. Implementing undo via a large `switch`/`if-else` per action type inside `TaskController` scatters reverse logic, duplicates stack management, and becomes difficult to extend or test.
-
-**How it is implemented:** `Command` defines `execute()`, `undo()`, and `getDescription()`. Each concrete command saves only the minimal state needed to reverse itself, while `CommandHistory` manages `undoStack` and `redoStack` (pushing only after `execute()` succeeds and clearing `redoStack` when a new command executes):
-
-```java
-public void execute() {
-    int index = model.indexOfTask(taskId);
-    Optional<Task> removed = model.deleteTask(taskId);
-    if (removed.isEmpty() || index < 0) throw new IllegalArgumentException("Not found");
-    this.deletedTask = removed.get();
-    this.originalIndex = index;
-}
-public void undo() {
-    if (deletedTask != null) model.restoreTaskAt(deletedTask, originalIndex);
-}
-```
-
-**Where it sits in MVC:** Controller layer (`com.todolist.controller.command`), with `TaskModel` acting as the Receiver.
-
----
-
-### 3.4 Behavioral Pattern: Observer (`TaskSubject`, `TaskObserver`, `TaskConsoleView` & `TaskStatsObserver`)
-
-**Where it is applied:** Classic MVC Model-to-View synchronization (`com.todolist.model.observer`, `TaskModel`, and `com.todolist.view`).
-
-**Problem solved:** In textbook MVC, whenever the Model changes state—whether from Add, Edit, Toggle, Delete, Undo, or Redo—multiple presentation components (the main task list view and secondary summary panels) must update automatically without forcing the Controller to manually call every view, and without introducing direct imports from Model to View.
-
-**Simpler alternative rejected and why:** Leaving manual `refreshView()` calls after every handler in `TaskController` couples the controller to view-refresh timing, risks stale screens if a mutation happens from another path or Undo/Redo, and fails to support secondary listeners like `TaskStatsObserver`. Importing `TaskConsoleView` directly inside `TaskModel` breaks strict MVC dependency isolation.
-
-**How it is implemented:** `TaskSubject` and `TaskObserver` are defined inside `com.todolist.model.observer`. `TaskModel` implements `TaskSubject` and calls `notifyObservers(...)` with an immutable snapshot inside `addTask`, `restoreTaskAt`, `deleteTask`, and `replaceTask`. Both `TaskConsoleView` and `TaskStatsObserver` implement `TaskObserver` and are attached in `Main.java` (`model.addObserver(view); model.addObserver(statsObserver);`):
-
-```java
-@Override
-public void notifyObservers(String eventMessage) {
-    List<Task> snapshot = storage.findAll();
-    for (TaskObserver observer : new ArrayList<>(observers)) {
-        observer.onTasksChanged(snapshot, eventMessage);
-    }
-}
-```
-
-**Where it sits in MVC:** Subject and Observer contracts sit in `com.todolist.model.observer`, Concrete Subject in `TaskModel`, Concrete Observers in `com.todolist.view`, and explicit subscription wiring in `Main.java`.
-
----
-
-### 3.5 Summary of Pattern Choices and MVC Placement
-
-| Category | Chosen Pattern | Rejected Alternative | MVC Layer |
+| Category | Pattern & Classes | Rejected Alternative | MVC Placement |
 | :--- | :--- | :--- | :--- |
-| **Creational** | Builder (`Task.Builder`) | Long constructor with nulls / mutable setters | Model (`com.todolist.model`) |
-| **Structural** | Adapter (`Csv` & `Json` adapters) | Manual CSV strings / direct library calls | Model boundary (`model.export`) |
-| **Behavioral #1** | Command (`Command` + `CommandHistory`) | Full list snapshots / controller `switch` undo | Controller (Receiver: Model) |
-| **Behavioral #2** | Observer (`TaskSubject` + `TaskObserver`) | Manual `refreshView()` in every handler / Model importing View | Model contract → View observers |
+| Creational | Builder (`Task.Builder`) | Telescoping constructor / mutable setters | Model (`com.todolist.model`) |
+| Structural | Adapter (`CsvTaskExportAdapter`, `JsonTaskExportAdapter`) | Manual CSV concatenation / direct vendor calls | Model boundary (`model.export`) |
+| Behavioral #1 | Command (`Command`, `CommandHistory`, 4 commands) | Full-list cloning / Controller `switch` undo | Controller (Receiver: `TaskModel`) |
+| Behavioral #2 | Observer (`TaskSubject`, `TaskObserver`, `TaskEvent`, `AuditFileLoggerObserver`, 3 Swing windows) | Manual cross-window refresh / timer polling | Model contract & Audit -> Swing View observers |
 
 ---
 
-## 4. UML Diagrams
+## 5. UML Modeling and Behavioral Trace
 
-Each design pattern and architectural view has its own dedicated diagram so class responsibilities and pattern roles remain easy to inspect:
+Six dedicated UML 2.5 diagrams document the static architecture and dynamic runtime flow:
 
-### 4.1 High-Level MVC Architecture Overview (`UML_MVC_Architecture.png`)
-Three vertical swimlanes (`VIEW LAYER`, `CONTROLLER LAYER`, `MODEL LAYER`) illustrate overall dependencies, showing zero outgoing imports from Model and closing the classic MVC loop through `TaskObserver`.
-
-### 4.2 Creational Pattern — Builder Class Diagram (`UML_Class_Builder.png`)
-Models `TaskController` and `TaskStorage` as clients calling `Task.Builder` to construct immutable `Task` products referencing `Priority`, with centralized validation in `build()`.
-
-### 4.3 Structural Pattern — Adapter Class Diagram (`UML_Class_Adapter.png`)
-Models `TaskModel` depending solely on the `TaskExporter` target interface, while `CsvTaskExportAdapter` and `JsonTaskExportAdapter` adapt `CSVPrinter`/`CSVFormat` (Apache Commons CSV) and `Gson` (Google Gson).
-
-### 4.4 Behavioral Pattern — Command Class Diagram (`UML_Class_Command.png`)
-Models `TaskController` (Client) invoking `CommandHistory` (Invoker with `undoStack` and `redoStack`), `Command` interface, the four concrete commands holding minimal state, and `TaskModel` (Receiver).
-
-### 4.5 Behavioral Pattern — Observer Class Diagram (`UML_Class_Observer.png`)
-Models `TaskSubject` and `TaskObserver` inside the Model package, `TaskModel` as Concrete Subject notifying `0..*` observers, and `TaskConsoleView` + `TaskStatsObserver` as Concrete Observers in the View layer.
-
-### 4.6 Dynamic Sequence Diagram — Command & Observer (`UML_Sequence_Diagram.png`)
-Traces 24 numbered messages across seven lifelines (`User`, `View`, `Controller`, `History`, `cmd: AddTaskCmd`, `Model`, `Stats`):
-- **Phase 1 — Execute + Observer Broadcast (`1–13`):** User enters fields (`1–2`); Controller builds `draftTask` via `Task.Builder` (`3`), creates `AddTaskCommand` (`4`), and invokes `CommandHistory.executeCommand` (`5`); History runs `cmd.execute()` (`6`), calling `model.addTask` (`7`); Model self-calls `notifyObservers` (`8`), broadcasting automatically to `View.onTasksChanged` (`9` → `10` renders list) and `Stats.onTasksChanged` (`11`), returns `addedTask` (`12`), and History pushes `cmd` onto `undoStack` (`13`).
-- **Phase 2 — Undo + Observer Broadcast (`14–24`):** User selects Undo (`14–15`); Controller calls `history.undo()` (`16`); History pops and runs `cmd.undo()` (`17`), deleting the task by ID in `TaskModel` (`18`); Model self-calls `notifyObservers` (`19`), triggering `View.onTasksChanged` (`20–21`) and `Stats.onTasksChanged` (`22`), returns `Optional<Task>` (`23`), and History pushes `cmd` onto `redoStack` (`24`).
+- **Figure 1 (`UML_MVC_Architecture.png`):** High-level MVC architecture swimlanes verifying zero outgoing dependencies from Model to View or Controller.
+- **Figure 2 (`UML_Class_Builder.png`):** Builder class diagram depicting `Task.Builder` validation and immutable `Task` construction.
+- **Figure 3 (`UML_Class_Adapter.png`):** Adapter class diagram decoupling `TaskModel` from Apache Commons CSV and Google Gson via `TaskExporter`.
+- **Figure 4 (`UML_Class_Command.png`):** Command class diagram modeling `CommandHistory` (`undoStack`, `redoStack`), `Command`, four concrete commands, and `TaskModel` as Receiver.
+- **Figure 5 (`UML_Class_Observer.png` / `UML_Class_Observer.svg`):** UML 2.5 Observer class diagram modeling `TaskSubject`, `TaskObserver`, `TaskModel` (Concrete Subject), `TaskEvent` (`<<creates>>`), `AuditFileLoggerObserver`, and the three Swing windows (`TaskManagerFrame`, `LiveStatsDashboardFrame`, `ActivityAlertsFrame`) implementing `TaskObserver`.
+- **Figure 6 (`UML_Sequence_Diagram.png`):** Dynamic sequence diagram tracing Command execution, Undo, and automatic Observer broadcast across lifelines.
 
 ---
 
-## 5. Software Design Principles
+## 6. Verification, Build, and Automated Test Results
 
-- **Open/Closed Principle (OCP):** Adding new export formats requires only implementing `TaskExporter`; adding new undoable operations requires only implementing `Command`; adding new reactive UI panels requires only registering another `TaskObserver`.
-- **Single Responsibility Principle (SRP):** `Task.Builder` handles validation, `TaskStorage` handles persistence, `TaskModel` owns business rules and notifications, `CommandHistory` manages undo/redo stacks, and `TaskConsoleView` / `TaskStatsObserver` handle presentation.
-- **Dependency Inversion & Testability:** `TaskController` depends on `TaskView`, `TaskModel` depends on `TaskExporter` and `TaskObserver` abstractions, and constructor injection (`TaskModel(TaskStorage)`, `TaskController(TaskModel, TaskView, CommandHistory)`) enables isolated unit testing without disk or console side effects.
+The project compiles under JDK 21 (`compile.bat` / Maven) and is verified by 22 automated JUnit 5 tests [6] executed via `test.bat`. Table 3 reports the test suite breakdown.
 
----
+**Table 3.** Automated JUnit 5 Test Suite Results (`test.bat`, JDK 21).
 
-## 6. Build, Execution, and Test Verification
-
-All 21 automated tests across 5 JUnit 5 suites passed (`test.bat`, 674 ms):
-
-| Test Suite | Result | Verified Behavior |
+| Test Suite | Passed / Total | Verified Behavior |
 | :--- | :---: | :--- |
-| `TaskBuilderTest` | 5 / 5 | Title defaults, optional fields, validation errors, immutable tags, `Builder.from()` |
-| `CommandHistoryTest` | 6 / 6 | Add/Edit/Toggle/Delete execute-undo-redo, index & ID restoration, redo stack clearing, failed command safety |
-| `TaskExporterAdapterTest` | 3 / 3 | Commons CSV RFC 4180 escaping of commas and quotes, Gson JSON formatting, adapter swapping, file output |
-| `TaskObserverTest` | 5 / 5 | Multi-observer broadcasts on mutations, automatic Undo/Redo notifications, unsubscribe, duplicate guard, failed mutation safety |
-| `MvcArchitectureTest` | 2 / 2 | Zero View/Controller imports or console prints in Model; Controller depends on `TaskView` interface only |
-| **Total** | **21 / 21** | **0 failed, 0 skipped** |
+| `TaskBuilderTest` | 5 / 5 | Default values, optional fields, validation rejections, tag immutability, `Builder.from()` |
+| `CommandHistoryTest` | 6 / 6 | Add/Edit/Toggle/Delete execute, undo, redo, index/ID restoration, redo stack clearing |
+| `TaskExporterAdapterTest` | 3 / 3 | Commons CSV RFC 4180 escaping, Gson JSON formatting, adapter swapping, UTF-8 file export |
+| `TaskObserverTest` | 6 / 6 | Typed `TaskEvent` broadcasts, automatic Undo/Redo notifications, persistent `AuditFileLoggerObserver` disk writes, unsubscribe, duplicate guard, failed mutation safety |
+| `MvcArchitectureTest` | 2 / 2 | Zero View/Controller imports or console prints in Model; Controller depends on abstractions only |
+| **Total** | **22 / 22** | **0 failed, 0 skipped** |
 
-Verified live CLI Observer auto-broadcast & Apache Commons CSV RFC 4180 output during smoke testing:
+Sample persistent audit log output written automatically by `AuditFileLoggerObserver` to `task_audit.log`:
 
 ```text
-[OBSERVER -> VIEW] Model updated: Task #4 added: "Smoke "Observer" Test, live"
-[OBSERVER -> STATS] Total: 4 | Completed: 0 | Pending: 4 | High Priority: 3
-...
-4,"Smoke ""Observer"" Test, live",Verify MVC notifications,HIGH,2026-12-10,Testing,observer; mvc,PENDING
+[2026-12-06 19:25:43] [ADDED] Task #1 added: "Audit Me" (Total tasks: 1)
+[2026-12-06 19:25:43] [DELETED] Task #1 deleted: "Audit Me" (Total tasks: 0)
 ```
 
 ---
 
 ## 7. Conclusion
 
-The To-Do List application implements strict MVC separation across `model`, `view`, and `controller` packages and applies four GoF patterns—Builder, Adapter, Command, and Observer—to real architectural needs: validated immutable task construction, external CSV/JSON library adaptation, reversible command history, and automatic MVC Model-to-View synchronization, backed by 21 passing automated tests and dedicated UML diagrams per pattern.
+The To-Do List Management System satisfies every objective of Lab 01. Strict MVC dependency isolation is enforced and automatically verified by `MvcArchitectureTest`, and all four GoF patterns—Builder, Adapter, Command, and Observer—address genuine architectural requirements. Upgrading the Observer implementation to broadcast typed `TaskEvent` objects from `TaskModel` to three independent Swing windows and a persistent disk audit logger provides a clear, real-world demonstration of decoupled one-to-many event propagation, backed by 22 passing automated tests.
+
+---
+
+## 8. Recommendations and Next Steps
+
+1. **Database Persistence Adapter:** Introduce a `TaskStorage` interface with a SQLite implementation alongside the existing JSON file storage to support larger task volumes.
+2. **Scheduled Deadline Reminders:** Add a background `ScheduledExecutorService` monitor that emits overdue reminder events into the existing `TaskObserver` pipeline.
+3. **Automated GUI Testing:** Integrate AssertJ Swing or headless EDT verification tests to validate table rendering and dialog workflows automatically in CI.
+
+---
+
+## 9. References (IEEE)
+
+[1] E. Gamma, R. Helm, R. Johnson, and J. Vlissides, *Design Patterns: Elements of Reusable Object-Oriented Software*. Reading, MA, USA: Addison-Wesley, 1994.
+
+[2] E. Freeman and E. Robson, *Head First Design Patterns: Building Extensible and Maintainable Object-Oriented Software*, 2nd ed. Sebastopol, CA, USA: O'Reilly Media, 2020.
+
+[3] Oracle Corporation, "Concurrency in Swing — The Event Dispatch Thread," *The Java Tutorials*, 2024. [Online]. Available: https://docs.oracle.com/javase/tutorial/uiswing/concurrency/dispatch.html
+
+[4] Apache Software Foundation, "Apache Commons CSV 1.10.0 Documentation," 2023. [Online]. Available: https://commons.apache.org/proper/commons-csv/
+
+[5] Google LLC, "Gson 2.11.0 User Guide," 2024. [Online]. Available: https://github.com/google/gson
+
+[6] JUnit Team, "JUnit 5 User Guide (Version 5.11.0)," 2024. [Online]. Available: https://junit.org/junit5/docs/current/user-guide/
+
+---
+
+## 10. Appendix A: Build, Execution, and Project Structure
+
+- **Compile:** `project\compile.bat` (JDK 21 `javac`, UTF-8, outputs to `target\classes` and `target\test-classes`)
+- **Run Automated Tests:** `project\test.bat` (executes all 22 JUnit 5 tests via `junit-platform-console-standalone-1.11.0.jar`)
+- **Launch Multi-Window Swing GUI:** `project\run.bat` (opens `TaskManagerFrame`, `LiveStatsDashboardFrame`, and `ActivityAlertsFrame` side-by-side and logs events to `task_audit.log`)
+- **Launch Optional Console Mode:** `java -cp "target\classes;lib\commons-csv-1.10.0.jar;lib\gson-2.11.0.jar" com.todolist.Main --cli`

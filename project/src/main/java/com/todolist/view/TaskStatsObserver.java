@@ -2,6 +2,7 @@ package com.todolist.view;
 
 import com.todolist.model.Priority;
 import com.todolist.model.Task;
+import com.todolist.model.observer.TaskEvent;
 import com.todolist.model.observer.TaskObserver;
 import java.util.List;
 
@@ -30,7 +31,8 @@ public class TaskStatsObserver implements TaskObserver {
     }
 
     @Override
-    public void onTasksChanged(List<Task> tasks, String eventMessage) {
+    public void onTasksChanged(TaskEvent event) {
+        List<Task> tasks = event.getSnapshot();
         int total = tasks.size();
         int completed = 0;
         int highPriority = 0;

@@ -1,6 +1,7 @@
 package com.todolist.model;
 
 import com.todolist.model.export.TaskExporter;
+import com.todolist.model.observer.TaskEvent;
 import com.todolist.model.observer.TaskObserver;
 import com.todolist.model.observer.TaskSubject;
 import com.todolist.model.storage.TaskStorage;
@@ -51,10 +52,12 @@ public class TaskModel implements TaskSubject {
     }
 
     @Override
-    public void notifyObservers(String eventMessage) {
-        List<Task> snapshot = storage.findAll();
+    public void notifyObservers(TaskEvent event) {
+        if (event == null) {
+            throw new IllegalArgumentException("TaskEvent cannot be null.");
+        }
         for (TaskObserver observer : new ArrayList<>(observers)) {
-            observer.onTasksChanged(snapshot, eventMessage);
+            observer.onTasksChanged(event);
         }
     }
 
@@ -80,7 +83,11 @@ public class TaskModel implements TaskSubject {
                     .build();
         }
         storage.add(taskToStore);
-        notifyObservers("Task #" + taskToStore.getId() + " added: \"" + taskToStore.getTitle() + "\"");
+        notifyObservers(new TaskEvent(
+                TaskEvent.EventType.ADDED,
+                taskToStore,
+                storage.findAll(),
+                "Task #" + taskToStore.getId() + " added: \"" + taskToStore.getTitle() + "\""));
         return taskToStore;
     }
 
@@ -95,13 +102,22 @@ public class TaskModel implements TaskSubject {
             throw new IllegalArgumentException("Task to restore cannot be null.");
         }
         storage.insertAt(task, index);
-        notifyObservers("Task #" + task.getId() + " restored: \"" + task.getTitle() + "\"");
+        notifyObservers(new TaskEvent(
+                TaskEvent.EventType.RESTORED,
+                task,
+                storage.findAll(),
+                "Task #" + task.getId() + " restored: \"" + task.getTitle() + "\""));
     }
 
     public Optional<Task> deleteTask(int taskId) {
         Optional<Task> removed = storage.deleteById(taskId);
         if (removed.isPresent()) {
-            notifyObservers("Task #" + removed.get().getId() + " deleted: \"" + removed.get().getTitle() + "\"");
+            Task deleted = removed.get();
+            notifyObservers(new TaskEvent(
+                    TaskEvent.EventType.DELETED,
+                    deleted,
+                    storage.findAll(),
+                    "Task #" + deleted.getId() + " deleted: \"" + deleted.getTitle() + "\""));
         }
         return removed;
     }
@@ -113,7 +129,11 @@ public class TaskModel implements TaskSubject {
     public boolean replaceTask(Task updatedTask) {
         boolean replaced = storage.replace(updatedTask);
         if (replaced) {
-            notifyObservers("Task #" + updatedTask.getId() + " updated: \"" + updatedTask.getTitle() + "\"");
+            notifyObservers(new TaskEvent(
+                    TaskEvent.EventType.UPDATED,
+                    updatedTask,
+                    storage.findAll(),
+                    "Task #" + updatedTask.getId() + " updated: \"" + updatedTask.getTitle() + "\""));
         }
         return replaced;
     }

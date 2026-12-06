@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1500 990" width="1500" height="990">
+  <rect x="0" y="0" width="1500" height="990" fill="#FFFFFF"/>
+  <text x="750" y="38" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="700" fill="#000000">UML 2.5 Class Diagram — Observer Pattern</text>
+  <text x="750" y="64" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#333333">To-Do List Management System — Strict MVC Event Broadcasting</text>
+
+  <!-- UML Package: com.todolist.model -->
+  <rect x="45" y="90" width="215" height="28" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+  <text x="58" y="109" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#000000">com.todolist.model</text>
+  <rect x="45" y="118" width="860" height="754" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+
+  <!-- UML Package: com.todolist.view.swing -->
+  <rect x="960" y="90" width="250" height="28" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+  <text x="973" y="109" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="700" fill="#000000">com.todolist.view.swing</text>
+  <rect x="960" y="118" width="495" height="754" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+
+  <!-- TaskSubject -->
+  <rect x="75" y="150" width="335" height="140" fill="#FFFFFF" stroke="#000000" stroke-width="1.8"/>
+  <text x="242" y="170" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-style="italic" fill="#000000">«interface»</text>
+  <text x="242" y="191" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" font-style="italic" fill="#000000">TaskSubject</text>
+  <line x1="75" y1="201" x2="410" y2="201" stroke="#000000" stroke-width="1.5"/>
+  <line x1="75" y1="215" x2="410" y2="215" stroke="#000000" stroke-width="1.5"/>
+  <text x="87" y="235" font-family="Consolas, monospace" font-size="12" fill="#000000">+ addObserver(o: TaskObserver): void</text>
+  <text x="87" y="254" font-family="Consolas, monospace" font-size="12" fill="#000000">+ removeObserver(o: TaskObserver): void</text>
+  <text x="87" y="273" font-family="Consolas, monospace" font-size="12" fill="#000000">+ notifyObservers(e: TaskEvent): void</text>
+
+  <!-- TaskObserver -->
+  <rect x="500" y="150" width="375" height="105" fill="#FFFFFF" stroke="#000000" stroke-width="1.8"/>
+  <text x="687" y="170" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-style="italic" fill="#000000">«interface»</text>
+  <text x="687" y="191" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" font-style="italic" fill="#000000">TaskObserver</text>
+  <line x1="500" y1="201" x2="875" y2="201" stroke="#000000" stroke-width="1.5"/>
+  <line x1="500" y1="215" x2="875" y2="215" stroke="#000000" stroke-width="1.5"/>
+  <text x="512" y="237" font-family="Consolas, monospace" font-size="12" fill="#000000">+ onTasksChanged(event: TaskEvent): void</text>
+
+  <!-- TaskModel -->
+  <rect x="75" y="370" width="365" height="248" fill="#FFFFFF" stroke="#000000" stroke-width="2.8"/>
+  <text x="257" y="396" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" fill="#000000">TaskModel</text>
+  <line x1="75" y1="408" x2="440" y2="408" stroke="#000000" stroke-width="1.5"/>
+  <text x="87" y="428" font-family="Consolas, monospace" font-size="12" fill="#000000">- storage: TaskStorage</text>
+  <text x="87" y="447" font-family="Consolas, monospace" font-size="12" fill="#000000">- observers: List&lt;TaskObserver&gt;</text>
+  <line x1="75" y1="458" x2="440" y2="458" stroke="#000000" stroke-width="1.5"/>
+  <text x="87" y="478" font-family="Consolas, monospace" font-size="12" fill="#000000">+ addObserver(o: TaskObserver): void</text>
+  <text x="87" y="497" font-family="Consolas, monospace" font-size="12" fill="#000000">+ removeObserver(o: TaskObserver): void</text>
+  <text x="87" y="516" font-family="Consolas, monospace" font-size="12" fill="#000000">+ notifyObservers(e: TaskEvent): void</text>
+  <text x="87" y="535" font-family="Consolas, monospace" font-size="12" fill="#000000">+ addTask(t: Task): Task</text>
+  <text x="87" y="554" font-family="Consolas, monospace" font-size="12" fill="#000000">+ replaceTask(t: Task): boolean</text>
+  <text x="87" y="573" font-family="Consolas, monospace" font-size="12" fill="#000000">+ deleteTask(id: int): Optional&lt;Task&gt;</text>
+  <text x="87" y="592" font-family="Consolas, monospace" font-size="12" fill="#000000">+ restoreTaskAt(t: Task, idx: int): void</text>
+
+  <!-- TaskEvent -->
+  <rect x="75" y="690" width="365" height="158" fill="#FFFFFF" stroke="#000000" stroke-width="1.8"/>
+  <text x="257" y="709" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" font-style="italic" fill="#000000">«immutable»</text>
+  <text x="257" y="729" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" fill="#000000">TaskEvent</text>
+  <line x1="75" y1="739" x2="440" y2="739" stroke="#000000" stroke-width="1.5"/>
+  <text x="87" y="758" font-family="Consolas, monospace" font-size="12" fill="#000000">- type: EventType  |  - timestamp: Instant</text>
+  <text x="87" y="777" font-family="Consolas, monospace" font-size="12" fill="#000000">- affectedTask: Task | - snapshot: List</text>
+  <text x="87" y="796" font-family="Consolas, monospace" font-size="12" fill="#000000">- message: String</text>
+  <line x1="75" y1="808" x2="440" y2="808" stroke="#000000" stroke-width="1.5"/>
+  <text x="87" y="829" font-family="Consolas, monospace" font-size="12" fill="#000000">+ formatLogLine(): String</text>
+
+  <!-- AuditFileLoggerObserver -->
+  <rect x="500" y="638" width="375" height="210" fill="#FFFFFF" stroke="#000000" stroke-width="1.8"/>
+  <text x="687" y="664" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" fill="#000000">AuditFileLoggerObserver</text>
+  <line x1="500" y1="676" x2="875" y2="676" stroke="#000000" stroke-width="1.5"/>
+  <text x="512" y="696" font-family="Consolas, monospace" font-size="12" fill="#000000">- logFilePath: Path</text>
+  <text x="512" y="715" font-family="Consolas, monospace" font-size="12" fill="#000000">- recordedEntries: List&lt;String&gt;</text>
+  <text x="512" y="734" font-family="Consolas, monospace" font-size="12" fill="#000000">- lastError: String</text>
+  <line x1="500" y1="746" x2="875" y2="746" stroke="#000000" stroke-width="1.5"/>
+  <text x="512" y="768" font-family="Consolas, monospace" font-size="12" fill="#000000">+ onTasksChanged(event: TaskEvent): void</text>
+  <text x="512" y="787" font-family="Consolas, monospace" font-size="12" fill="#000000">+ getRecordedEntries(): List&lt;String&gt;</text>
+  <text x="512" y="806" font-family="Consolas, monospace" font-size="12" fill="#000000">+ getLastError(): String</text>
+
+  <!-- 3 Swing Windows -->
+  <rect x="1005" y="150" width="420" height="190" fill="#FFFFFF" stroke="#000000" stroke-width="1.8"/>
+  <text x="1215" y="176" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" fill="#000000">TaskManagerFrame</text>
+  <line x1="1005" y1="188" x2="1425" y2="188" stroke="#000000" stroke-width="1.5"/>
+  <text x="1017" y="208" font-family="Consolas, monospace" font-size="12" fill="#000000">- controller: TaskGuiController</text>
+  <text x="1017" y="227" font-family="Consolas, monospace" font-size="12" fill="#000000">- taskTable: JTable | - filterBox: JComboBox</text>
+  <line x1="1005" y1="240" x2="1425" y2="240" stroke="#000000" stroke-width="1.5"/>
+  <text x="1017" y="262" font-family="Consolas, monospace" font-size="12" fill="#000000">+ onTasksChanged(event: TaskEvent): void</text>
+  <text x="1017" y="281" font-family="Consolas, monospace" font-size="12" fill="#000000">- reloadTableFromFilter(): void</text>
+  <text x="1017" y="300" font-family="Consolas, monospace" font-size="12" fill="#000000">- updateHistoryButtons(): void</text>
+
+  <rect x="1005" y="408" width="420" height="190" fill="#FFFFFF" stroke="#000000" stroke-width="1.8"/>
+  <text x="1215" y="434" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" fill="#000000">LiveStatsDashboardFrame</text>
+  <line x1="1005" y1="446" x2="1425" y2="446" stroke="#000000" stroke-width="1.5"/>
+  <text x="1017" y="466" font-family="Consolas, monospace" font-size="12" fill="#000000">- totalValue: JLabel | - completedValue: JLabel</text>
+  <text x="1017" y="485" font-family="Consolas, monospace" font-size="12" fill="#000000">- completionBar: JProgressBar</text>
+  <line x1="1005" y1="498" x2="1425" y2="498" stroke="#000000" stroke-width="1.5"/>
+  <text x="1017" y="520" font-family="Consolas, monospace" font-size="12" fill="#000000">+ onTasksChanged(event: TaskEvent): void</text>
+  <text x="1017" y="539" font-family="Consolas, monospace" font-size="12" fill="#000000">- updateMetrics(tasks: List&lt;Task&gt;): void</text>
+
+  <rect x="1005" y="665" width="420" height="183" fill="#FFFFFF" stroke="#000000" stroke-width="1.8"/>
+  <text x="1215" y="691" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" fill="#000000">ActivityAlertsFrame</text>
+  <line x1="1005" y1="703" x2="1425" y2="703" stroke="#000000" stroke-width="1.5"/>
+  <text x="1017" y="723" font-family="Consolas, monospace" font-size="12" fill="#000000">- alertBanner: JLabel | - eventFeedArea: JTextArea</text>
+  <line x1="1005" y1="738" x2="1425" y2="738" stroke="#000000" stroke-width="1.5"/>
+  <text x="1017" y="760" font-family="Consolas, monospace" font-size="12" fill="#000000">+ onTasksChanged(event: TaskEvent): void</text>
+  <text x="1017" y="779" font-family="Consolas, monospace" font-size="12" fill="#000000">- refreshAlerts(tasks: List&lt;Task&gt;): void</text>
+
+  <!-- Connectors -->
+  <line x1="242" y1="370" x2="242" y2="306" stroke="#000000" stroke-width="2" stroke-dasharray="7,5"/>
+  <polygon points="242,291 233,306 251,306" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+
+  <polyline points="440,460 580,460 580,257" fill="none" stroke="#000000" stroke-width="2"/>
+  <polyline points="572,270 580,257 588,270" fill="none" stroke="#000000" stroke-width="2"/>
+  <rect x="546" y="346" width="68" height="22" fill="#FFFFFF"/>
+  <text x="580" y="362" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" fill="#000000">notifies</text>
+  <text x="592" y="276" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#000000">0..*</text>
+
+  <line x1="257" y1="618" x2="257" y2="688" stroke="#000000" stroke-width="2" stroke-dasharray="7,5"/>
+  <polyline points="249,675 257,688 265,675" fill="none" stroke="#000000" stroke-width="2"/>
+  <rect x="220" y="642" width="74" height="22" fill="#FFFFFF"/>
+  <text x="257" y="657" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12.5" fill="#000000">«creates»</text>
+
+  <line x1="710" y1="638" x2="710" y2="271" stroke="#000000" stroke-width="2" stroke-dasharray="7,5"/>
+  <polygon points="710,256 701,271 719,271" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+
+  <line x1="1005" y1="205" x2="891" y2="205" stroke="#000000" stroke-width="2" stroke-dasharray="7,5"/>
+  <polyline points="1005,502 932,502 932,205" fill="none" stroke="#000000" stroke-width="2" stroke-dasharray="7,5"/>
+  <polyline points="1005,755 932,755 932,502" fill="none" stroke="#000000" stroke-width="2" stroke-dasharray="7,5"/>
+  <polygon points="876,205 891,196 891,214" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+
+  <!-- Legend -->
+  <rect x="45" y="902" width="1410" height="60" fill="#FFFFFF" stroke="#000000" stroke-width="1.6"/>
+  <text x="65" y="937" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#000000">Legend (UML 2.5):</text>
+  <line x1="215" y1="932" x2="275" y2="932" stroke="#000000" stroke-width="2" stroke-dasharray="6,4"/>
+  <polygon points="289,932 275,924 275,940" fill="#FFFFFF" stroke="#000000" stroke-width="2"/>
+  <text x="302" y="937" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#000000">Interface Realization (implements)</text>
+
+  <line x1="560" y1="932" x2="630" y2="932" stroke="#000000" stroke-width="2"/>
+  <polyline points="618,925 630,932 618,939" fill="none" stroke="#000000" stroke-width="2"/>
+  <text x="642" y="937" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#000000">Navigable Association (notifies 0..*)</text>
+
+  <line x1="930" y1="932" x2="1000" y2="932" stroke="#000000" stroke-width="2" stroke-dasharray="6,4"/>
+  <polyline points="988,925 1000,932 988,939" fill="none" stroke="#000000" stroke-width="2"/>
+  <text x="1012" y="937" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#000000">Dependency («creates»)</text>
+
+  <rect x="1205" y="924" width="28" height="17" fill="#FFFFFF" stroke="#000000" stroke-width="2.8"/>
+  <text x="1245" y="937" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#000000">Primary Subject</text>
+</svg>

@@ -1,6 +1,7 @@
 package com.todolist.view;
 
 import com.todolist.model.Task;
+import com.todolist.model.observer.TaskEvent;
 import com.todolist.model.observer.TaskObserver;
 import java.util.List;
 import java.util.Scanner;
@@ -21,9 +22,9 @@ public class TaskConsoleView implements TaskView, TaskObserver {
     }
 
     @Override
-    public void onTasksChanged(List<Task> tasks, String eventMessage) {
-        System.out.println("\n[OBSERVER -> VIEW] Model updated: " + eventMessage);
-        displayTasks(tasks, "CURRENT TO-DO LIST (AUTO-UPDATED)");
+    public void onTasksChanged(TaskEvent event) {
+        System.out.println("\n[OBSERVER -> VIEW] Model updated: " + event.getMessage());
+        displayTasks(event.getSnapshot(), "CURRENT TO-DO LIST (AUTO-UPDATED)");
     }
 
     @Override
