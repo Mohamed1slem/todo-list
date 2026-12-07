@@ -1,0 +1,31 @@
+name: Java 21 CI (Maven & JUnit 5)
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  build-and-test:
+    name: Build & Run 22 JUnit 5 Tests
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: project
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          java-version: "21"
+          distribution: "temurin"
+          cache: "maven"
+          cache-dependency-path: project/pom.xml
+
+      - name: Compile and run JUnit 5 + MVC Architecture tests
+        run: mvn -B test
