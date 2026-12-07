@@ -1,13 +1,18 @@
 # MCLDP Lab 01 — To-Do List Management System (MVC + 4 GoF Design Patterns)
 
+[![Java 21 CI](https://github.com/Mohamed1slem/todo-list/actions/workflows/ci.yml/badge.svg)](https://github.com/Mohamed1slem/todo-list/actions/workflows/ci.yml)
+![Java](https://img.shields.io/badge/Java-21-007396?logo=openjdk&logoColor=white)
+![JUnit 5](https://img.shields.io/badge/JUnit%205-22%2F22%20Passing-25A162)
+![Architecture](https://img.shields.io/badge/Architecture-Strict%20MVC-1E3A5F)
+
 **Authors:** Khimkhem Mohamed Islem & Mechiakh Mohamed Ouassim | **Group:** Group 2 | **Program:** Master 1 Software Engineering (Abdelhamid Mehri University — Constantine 2)
 
-An interactive **Java 21** To-Do List Management Application built following the classic **Model-View-Controller (MVC)** architectural pattern and applying four **Gang of Four (GoF)** design patterns across all three categories:
+An interactive **Java 21** multi-window **Swing** To-Do List Management Application (with optional `--cli` mode) built following strict **Model-View-Controller (MVC)** separation and applying four **Gang of Four (GoF)** design patterns across all three categories:
 
 1. **Creational — Builder (`Task.Builder`)**: Fluent construction of immutable `Task` objects with default values and centralized validation inside `build()`.
 2. **Structural — Adapter (`CsvTaskExportAdapter`, `JsonTaskExportAdapter`)**: Adapts **Apache Commons CSV** (`CSVPrinter`) and **Google Gson** (`Gson`) behind the domain `TaskExporter` interface at the Model boundary.
 3. **Behavioral — Command (`Command`, `CommandHistory`, `AddTaskCommand`, `EditTaskCommand`, `ToggleTaskStatusCommand`, `DeleteTaskCommand`)**: Encapsulates reversible task mutations with multi-step **Undo / Redo** stacks and exact index/ID restoration.
-4. **Behavioral — Observer (`TaskSubject`, `TaskObserver`, `TaskConsoleView`, `TaskStatsObserver`)**: Implements classic MVC Model-to-View synchronization where `TaskModel` notifies subscribed observers automatically on every mutation and undo/redo without depending on View or Controller packages.
+4. **Behavioral — Observer (`TaskSubject`, `TaskObserver`, `TaskEvent`, `AuditFileLoggerObserver`, `TaskManagerFrame`, `LiveStatsDashboardFrame`, `ActivityAlertsFrame`)**: `TaskModel` (Concrete Subject) broadcasts immutable `TaskEvent` payloads to three independent Swing windows on the EDT and a persistent disk audit logger (`task_audit.log`) without importing any View or Controller classes.
 
 ---
 
@@ -67,16 +72,16 @@ mvn compile exec:java
 
 ---
 
-## Automated Test Results (21 / 21 Passing)
+## Automated Test Results (22 / 22 Passing)
 
 | Test Suite | Result | What It Verifies |
 | :--- | :---: | :--- |
 | `TaskBuilderTest` | 5 / 5 | Required title, defaults, optional fields, validation exceptions, immutable tags, `Builder.from()` |
 | `CommandHistoryTest` | 6 / 6 | Add/Edit/Toggle/Delete execute, undo (exact index/ID preservation), redo, stack clearing, failed command safety |
 | `TaskExporterAdapterTest` | 3 / 3 | Apache Commons CSV RFC 4180 escaping, Google Gson JSON output, adapter swapping, UTF-8 file export |
-| `TaskObserverTest` | 5 / 5 | Multi-observer broadcasts on mutations, automatic Undo/Redo notifications, unsubscribe, duplicate guard |
-| `MvcArchitectureTest` | 2 / 2 | Zero View/Controller imports or console printing in Model; Controller depends solely on `TaskView` |
-| **Total** | **21 / 21** | **0 failed, 0 skipped** |
+| `TaskObserverTest` | 6 / 6 | Typed `TaskEvent` broadcasts, automatic Undo/Redo notifications, persistent `AuditFileLoggerObserver` disk writes, unsubscribe, duplicate guard |
+| `MvcArchitectureTest` | 2 / 2 | Zero View/Controller imports or console printing in Model; Controller depends on abstractions only |
+| **Total** | **22 / 22** | **0 failed, 0 skipped** |
 
 ---
 
