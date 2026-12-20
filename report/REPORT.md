@@ -6,7 +6,7 @@
 
 - **Report Title:** Lab 01 — GoF Design Patterns and Strict MVC Architecture: Multi-Window To-Do List Management System (Java 21)
 - **Authors:** Khimkhem Mohamed Islem & Mechiakh Mohamed Ouassim (Group 2)
-- **Recipient:** [Instructor Name] — Course Instructor, Software Design Methods and Design Patterns (MCLDP)
+- **Recipient:** Dr. Kamel BOUKHELFA — Course Instructor, Software Design Methods and Design Patterns (MCLDP)
 - **Institution:** Abdelhamid Mehri University, Constantine 2 — Faculty of NTIC, TLSI Department, Master 1 Software Engineering
 - **Date:** December 2026 (Academic Year 2026–2027)
 - **Source Repository:** https://github.com/Mohamed1slem/todo-list
@@ -562,29 +562,29 @@ As shown in Figure 8, launching `project\run.bat` opens `TaskManagerFrame`, `Liv
 
 Figure 9 illustrates multi-step Undo and Redo managed by `CommandHistory`, confirming that reversed mutations restore the exact task ID and table row position while automatically refreshing the productivity KPIs and alert stream.
 
-> **[IMAGE: fig9_undo_redo.png]**
+![Figure 9. Before-and-After Undo/Redo Execution](fig9_undo_redo.png)
 
 *Figure 9. Before-and-After Undo/Redo Execution Preserving Exact Task IDs and Row Ordering Across All Windows.*
 
 Figure 10 displays the persistent audit trail appended automatically to `project/task_audit.log` by `AuditFileLoggerObserver`, recording timestamped `[ADDED]`, `[UPDATED]`, `[DELETED]`, and `[RESTORED]` entries.
 
-> **[IMAGE: fig10_audit_log.png]**
+![Figure 10. Persistent Audit Log in task_audit.log](fig10_audit_log.png)
 
 *Figure 10. Persistent Audit Log Automatically Written to `task_audit.log` by `AuditFileLoggerObserver`.*
 
 Figures 11 and 12 verify automated quality checks remotely in GitHub Actions (`Java 21 CI — Maven & JUnit 5` on `ubuntu-latest` with Temurin JDK 21) and locally via `test.bat` / `mvn -B test`.
 
-> **[IMAGE: fig11_github_actions_ci.png]**
+![Figure 11. Passing GitHub Actions CI Workflow Run](fig11_github_actions_ci.png)
 
 *Figure 11. Passing GitHub Actions CI Workflow Run on `Mohamed1slem/todo-list`.*
 
-> **[IMAGE: fig12_junit_output.png]**
+![Figure 12. Local JUnit 5 Execution Confirming 24/24 Passing Tests](fig12_junit_output.png)
 
 *Figure 12. Local JUnit 5 Execution Confirming 24 / 24 Passing Tests (0 Failed, 0 Skipped).*
 
 Finally, Figure 13 presents sample outputs produced by `CsvTaskExportAdapter` (Apache Commons CSV with RFC 4180 escaping) and `JsonTaskExportAdapter` (Google Gson pretty-printed JSON) from the same task collection.
 
-> **[IMAGE: fig13_export_samples.png]**
+![Figure 13. Exported CSV and JSON Outputs](fig13_export_samples.png)
 
 *Figure 13. Exported `tasks_export.csv` and `tasks_export.json` Outputs Generated via the `TaskExporter` Adapters.*
 
