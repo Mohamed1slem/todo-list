@@ -133,4 +133,32 @@ class CommandHistoryTest {
                 () -> history.executeCommand(new ToggleTaskStatusCommand(model, 999)));
         assertFalse(history.canUndo());
     }
+
+    @Test
+    void failingUndoLeavesCommandOnUndoStackAndDoesNotPushToRedo() {
+        Command failingUndoCommand = new Command() {
+            @Override
+            public void execute() {
+                // succeeds on initial execution
+            }
+
+            @Override
+            public void undo() {
+                throw new IllegalStateException("Simulated undo failure");
+            }
+
+            @Override
+            public String getDescription() {
+                return "Failing Undo Command";
+            }
+        };
+
+        history.executeCommand(failingUndoCommand);
+        assertTrue(history.canUndo());
+
+        assertThrows(IllegalStateException.class, () -> history.undo());
+        assertTrue(history.canUndo());
+        assertEquals(1, history.getUndoHistory().size());
+        assertFalse(history.canRedo());
+    }
 }

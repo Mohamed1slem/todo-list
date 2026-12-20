@@ -8,7 +8,7 @@ on:
 
 jobs:
   build-and-test:
-    name: Build & Run 22 JUnit 5 Tests
+    name: Build & Run 24 JUnit 5 Tests
     runs-on: ubuntu-latest
 
     defaults:

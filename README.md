@@ -2,7 +2,7 @@
 
 [![Java 21 CI](https://github.com/Mohamed1slem/todo-list/actions/workflows/ci.yml/badge.svg)](https://github.com/Mohamed1slem/todo-list/actions/workflows/ci.yml)
 ![Java](https://img.shields.io/badge/Java-21-007396?logo=openjdk&logoColor=white)
-![JUnit 5](https://img.shields.io/badge/JUnit%205-22%2F22%20Passing-25A162)
+![JUnit 5](https://img.shields.io/badge/JUnit%205-24%2F24%20Passing-25A162)
 ![Architecture](https://img.shields.io/badge/Architecture-Strict%20MVC-1E3A5F)
 
 **Authors:** Khimkhem Mohamed Islem & Mechiakh Mohamed Ouassim | **Group:** Group 2 | **Program:** Master 1 Software Engineering (Abdelhamid Mehri University — Constantine 2)
@@ -33,7 +33,7 @@ An interactive **Java 21** multi-window **Swing** To-Do List Management Applicat
 │       │   ├── model/                 # Task, Task.Builder, Priority, TaskModel, storage/, export/, observer/
 │       │   ├── view/                  # TaskView, TaskConsoleView, TaskStatsObserver
 │       │   └── controller/            # TaskController, command/
-│       └── test/java/com/todolist/    # 5 JUnit 5 test suites (22 tests)
+│       └── test/java/com/todolist/    # 5 JUnit 5 test suites (24 tests)
 └── report/                            # Lab report & per-pattern UML diagrams
     ├── REPORT.md
     ├── Report_Lab01_MCLDP.docx
@@ -72,16 +72,16 @@ mvn compile exec:java
 
 ---
 
-## Automated Test Results (22 / 22 Passing)
+## Automated Test Results (24 / 24 Passing)
 
 | Test Suite | Result | What It Verifies |
 | :--- | :---: | :--- |
 | `TaskBuilderTest` | 5 / 5 | Required title, defaults, optional fields, validation exceptions, immutable tags, `Builder.from()` |
-| `CommandHistoryTest` | 6 / 6 | Add/Edit/Toggle/Delete execute, undo (exact index/ID preservation), redo, stack clearing, failed command safety |
+| `CommandHistoryTest` | 7 / 7 | Add/Edit/Toggle/Delete execute, undo (exact index/ID preservation), redo, stack clearing, failed command safety, failing-undo stack preservation |
 | `TaskExporterAdapterTest` | 3 / 3 | Apache Commons CSV RFC 4180 escaping, Google Gson JSON output, adapter swapping, UTF-8 file export |
-| `TaskObserverTest` | 6 / 6 | Typed `TaskEvent` broadcasts, automatic Undo/Redo notifications, persistent `AuditFileLoggerObserver` disk writes, unsubscribe, duplicate guard |
-| `MvcArchitectureTest` | 2 / 2 | Zero View/Controller imports or console printing in Model; Controller depends on abstractions only |
-| **Total** | **22 / 22** | **0 failed, 0 skipped** |
+| `TaskObserverTest` | 7 / 7 | Typed `TaskEvent` broadcasts, automatic Undo/Redo notifications, persistent `AuditFileLoggerObserver` disk writes, unsubscribe, duplicate guard, failed mutation safety, failing-observer isolation |
+| `MvcArchitectureTest` | 2 / 2 | Zero View/Controller imports or console printing in Model; Controller has no `TaskConsoleView` reference or direct console printing |
+| **Total** | **24 / 24** | **0 failed, 0 skipped** |
 
 ---
 
@@ -89,7 +89,7 @@ mvn compile exec:java
 
 This public repository applies four GitHub engineering utilities to enforce automated verification, structured collaboration, and formal release tracking:
 
-1. **GitHub Actions CI (`.github/workflows/ci.yml`)**: Automatically compiles the project under **Temurin JDK 21** and runs all **22 JUnit 5 + `MvcArchitectureTest`** checks (`mvn -B test`) on every push and Pull Request to `main`, surfaced via the live CI badge above.
+1. **GitHub Actions CI (`.github/workflows/ci.yml`)**: Automatically compiles the project under **Temurin JDK 21** and runs all **24 JUnit 5 + `MvcArchitectureTest`** checks (`mvn -B test`) on every push and Pull Request to `main`, surfaced via the live CI badge above.
 2. **GitHub Issues & Structured Templates (`.github/ISSUE_TEMPLATE/`)**: Standardized `bug_report.md` and `feature_request.md` templates requiring MVC layer identification and test acceptance criteria (demonstrated via tracked and closed Issues `#1` and `#2`).
 3. **Pull Requests & PR Template (`.github/PULL_REQUEST_TEMPLATE.md`)**: Feature-branch review workflow with a mandatory verification checklist (JDK 21 compilation, JUnit 5 pass, strict MVC isolation, documentation sync) and automatic issue closure (demonstrated via merged PR `#3` from `feature/github-ci-and-docs` into `main`).
 4. **GitHub Releases (Semantic Versioning)**: Tagged milestone release **`v1.0.0 — Lab 01 Final Submission (MVC + 4 GoF Patterns)`** archiving the verified submission state.

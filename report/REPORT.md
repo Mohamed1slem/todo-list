@@ -6,7 +6,7 @@
 
 - **Report Title:** Lab 01 — GoF Design Patterns and Strict MVC Architecture: Multi-Window To-Do List Management System (Java 21)
 - **Authors:** Khimkhem Mohamed Islem & Mechiakh Mohamed Ouassim (Group 2)
-- **Recipient:** Course Instructor — Software Design Methods and Design Patterns (MCLDP)
+- **Recipient:** [Instructor Name] — Course Instructor, Software Design Methods and Design Patterns (MCLDP)
 - **Institution:** Abdelhamid Mehri University, Constantine 2 — Faculty of NTIC, TLSI Department, Master 1 Software Engineering
 - **Date:** December 2026 (Academic Year 2026–2027)
 - **Source Repository:** https://github.com/Mohamed1slem/todo-list
@@ -17,29 +17,37 @@
 
 1. Executive Summary (Abstract)
 2. Introduction
-3. Architectural Design: Strict MVC and Dependency Isolation
-4. GoF Design Patterns Applied (UML Class Diagrams, Code Structure & Implementation)
-   - 4.1 Creational Pattern: Builder (`Task.Builder`)
-   - 4.2 Structural Pattern: Adapter (`CsvTaskExportAdapter` & `JsonTaskExportAdapter`)
-   - 4.3 Behavioral Pattern: Command (`Command` & `CommandHistory`)
-   - 4.4 Behavioral Pattern: Observer (`TaskSubject`, `TaskObserver`, `TaskEvent`, `AuditFileLoggerObserver` & 3 Swing Windows)
+3. Architectural Design: Strict MVC, Dependency Isolation & SOLID Principles
+   - 3.1 Layer Responsibilities and Dependency Rules
+   - 3.2 Related Design Principles (SOLID)
+4. GoF Design Patterns Applied (UML Class Diagrams, Excerpts & Design Analysis)
+   - 4.1 Creational Pattern: Builder (Task.Builder)
+   - 4.2 Structural Pattern: Adapter (CsvTaskExportAdapter & JsonTaskExportAdapter)
+   - 4.3 Behavioral Pattern: Command (Command & CommandHistory)
+   - 4.4 Behavioral Pattern: Observer (TaskSubject, TaskObserver, TaskEvent, AuditFileLoggerObserver & 3 Swing Windows)
    - 4.5 Pattern Selection Summary
-5. GitHub Engineering Workflow & DevOps Utilities
-6. Verification, Build, and Automated Test Results
-7. Conclusion
-8. Recommendations and Next Steps
-9. References (IEEE)
-10. Appendix A: Build, Execution, and Project Structure
+5. Dynamic Behavioral Modeling (UML 2.5 Sequence Diagrams)
+   - 5.1 Observer Broadcast on Task Edit
+   - 5.2 Command Undo Flow with Event Broadcast
+6. Design Trade-offs & Limitations
+7. GitHub Engineering Workflow & DevOps Utilities
+8. Verification, Build, and Automated Test Results
+9. Runtime Evidence
+10. Conclusion
+11. Recommendations and Next Steps
+12. References (IEEE)
+13. Appendix A: Build, Execution, and Project Structure
+14. Appendix B: Full Source Code Reference (GitHub Links)
 
 ---
 
 ## 1. Executive Summary (Abstract)
 
-This technical report documents the design, implementation, and verification of a Java 21 **To-Do List Management System** structured under strict **Model-View-Controller (MVC)** separation and four Gang of Four (GoF) design patterns: **Builder**, **Adapter**, **Command**, and **Observer** [1]. The primary engineering objective is to demonstrate how each pattern resolves a concrete architectural problem without violating layer boundaries.
+This technical report documents the design, implementation, and verification of a Java 21 **To-Do List Management System** structured under strict **Model-View-Controller (MVC)** separation and four Gang of Four (GoF) design patterns: **Builder**, **Adapter**, **Command**, and **Observer** [1]. The primary engineering objective is to demonstrate how each pattern resolves a concrete architectural problem while preserving verifiable layer boundaries.
 
-The Model layer (`com.todolist.model`) maintains zero dependencies on user interface or controller packages, enforced programmatically through `MvcArchitectureTest`. In particular, the **Observer** pattern broadcasts immutable `TaskEvent` payloads from `TaskModel` (Concrete Subject) to four decoupled subscribers: three independent Java Swing windows (`TaskManagerFrame`, `LiveStatsDashboardFrame`, `ActivityAlertsFrame`) updating on the Event Dispatch Thread [3] and a persistent disk audit logger (`AuditFileLoggerObserver` writing to `task_audit.log`).
+The Model layer (`com.todolist.model`) maintains zero dependencies on user interface or controller packages, verified automatically by `MvcArchitectureTest`. In particular, the **Observer** pattern broadcasts immutable `TaskEvent` payloads from `TaskModel` (Concrete Subject) to four decoupled subscribers: three independent Java Swing windows (`TaskManagerFrame`, `LiveStatsDashboardFrame`, `ActivityAlertsFrame`) updating on the Event Dispatch Thread (EDT) [3] and a persistent disk audit logger (`AuditFileLoggerObserver` writing to `task_audit.log`).
 
-Beyond application architecture, the repository adopts four professional **GitHub engineering utilities**—**GitHub Actions CI**, **Issues & Templates**, **Pull Requests & Templates**, and **Semantic Releases (`v1.0.0`)**—to automate quality verification and maintain traceable software delivery. Automated verification confirms that all **22 JUnit 5 tests across 5 test suites pass** with zero failures or skipped cases.
+Beyond application architecture, the public repository adopts four **GitHub engineering utilities**—**GitHub Actions CI**, **Issues & Templates**, **Pull Requests & Templates**, and **Semantic Versioning (SemVer) Releases (`v1.0.0`)**—to automate quality verification and maintain traceable software delivery. Following a critical design review (v1.1.0), per-observer exception isolation and peek-before-pop undo/redo safety were implemented and verified; all **24 JUnit 5 tests across 5 test suites pass** with zero failures or skipped cases.
 
 ---
 
@@ -50,16 +58,18 @@ Interactive desktop applications frequently suffer from tight coupling between b
 
 ### 2.2 Objectives
 The objectives of Lab 01 are to:
-1. Enforce strict MVC separation across `model`, `view`, and `controller` packages with verifiable dependency rules.
+1. Enforce strict MVC separation across `model`, `view`, and `controller` packages with automated architectural verification.
 2. Apply one Creational (**Builder**), one Structural (**Adapter**), and two Behavioral (**Command** and **Observer**) GoF design patterns to justified architectural problems.
-3. Document each pattern's static UML 2.5 class structure directly alongside its package layout and Java 21 source code, and verify correctness through an automated JUnit 5 test suite and GitHub CI workflow.
+3. Document static and dynamic structures using UML 2.5 class and sequence diagrams, critically evaluate implementation trade-offs, and verify correctness through an automated JUnit 5 test suite and GitHub Actions CI pipeline.
 
 ### 2.3 Scope
 The system delivers a multi-window Java 21 Swing desktop application (with an optional `--cli` terminal mode) supporting task creation, editing, status toggling, deletion, filtering, multi-step undo/redo, live productivity metrics, real-time event/overdue alerting, persistent disk auditing (`task_audit.log`), JSON storage (`tasks_data.json`), and RFC 4180 CSV / JSON export.
 
 ---
 
-## 3. Architectural Design: Strict MVC and Dependency Isolation
+## 3. Architectural Design: Strict MVC, Dependency Isolation & SOLID Principles
+
+### 3.1 Layer Responsibilities and Dependency Rules
 
 Dependencies flow strictly from the View and Controller layers toward the Model layer. Neither the Model nor its sub-packages import classes from `com.todolist.view` or `com.todolist.controller`, and no Model or Controller class writes directly to `System.out` or `System.err`. Table 1 summarizes layer ownership and dependency constraints, and Figure 1 illustrates the package swimlanes.
 
@@ -67,23 +77,31 @@ Dependencies flow strictly from the View and Controller layers toward the Model 
 
 | MVC Layer | Packages & Classes | Responsibilities & Dependency Rules |
 | :--- | :--- | :--- |
-| **Model** | `com.todolist.model`, `.export`, `.observer`, `.storage`: `Task`, `Task.Builder`, `Priority`, `TaskModel`, `TaskStorage`, `TaskSubject`, `TaskObserver`, `TaskEvent`, `AuditFileLoggerObserver`, `TaskExporter`, `CsvTaskExportAdapter`, `JsonTaskExportAdapter` | Owns domain entities, centralized validation, filtering, JSON persistence, export adapters, typed Observer broadcasting, and persistent disk audit logging (`task_audit.log`). Zero imports from View or Controller. |
+| **Model** | `com.todolist.model`, `.export`, `.observer`, `.storage`: `Task`, `Task.Builder`, `Priority`, `TaskModel`, `TaskStorage`, `TaskSubject`, `TaskObserver`, `TaskEvent`, `AuditFileLoggerObserver`, `TaskExporter`, `CsvTaskExportAdapter`, `JsonTaskExportAdapter` | Owns domain entities, centralized validation, filtering, JSON persistence, export adapters, typed Observer broadcasting, and persistent disk audit logging (`task_audit.log`). Zero imports from View or Controller; zero console printing. |
 | **View** | `com.todolist.view`, `com.todolist.view.swing`: `TaskManagerFrame`, `LiveStatsDashboardFrame`, `ActivityAlertsFrame`, `TaskView`, `TaskConsoleView`, `TaskStatsObserver` | Renders three independent Swing GUI windows (plus optional `--cli` console UI). Implements `TaskObserver` to refresh on the Swing Event Dispatch Thread upon `TaskEvent` broadcasts. |
-| **Controller** | `com.todolist.controller`, `.command`: `TaskGuiController`, `TaskController`, `Command`, `CommandHistory`, `AddTaskCommand`, `EditTaskCommand`, `ToggleTaskStatusCommand`, `DeleteTaskCommand` | Translates user actions into validated `Task.Builder` instances, executes reversible commands via `CommandHistory`, and selects export adapters. Never manually refreshes sibling windows. |
+| **Controller** | `com.todolist.controller`, `.command`: `TaskGuiController`, `TaskController`, `Command`, `CommandHistory`, `AddTaskCommand`, `EditTaskCommand`, `ToggleTaskStatusCommand`, `DeleteTaskCommand` | Translates user actions into validated `Task.Builder` instances, executes reversible commands via `CommandHistory`, and selects export adapters. Depends on `TaskView` (never `TaskConsoleView`) for CLI mode, holds no Swing window references, and delegates mutations to `TaskModel`. |
 
 ![Figure 1. High-Level Strict MVC Architecture Swimlanes](UML_MVC_Architecture.png)
 
 *Figure 1. High-Level Strict MVC Architecture Swimlanes (Zero Outgoing Model Dependencies).*
 
+### 3.2 Related Design Principles (SOLID)
+
+The chosen GoF patterns reinforce core SOLID object-oriented design principles [2]:
+
+- **Single Responsibility Principle (SRP):** Validation and immutable construction live exclusively in `Task.Builder`; persistence lives in `TaskStorage`; export serialization is isolated in adapter classes; and persistent auditing is delegated to `AuditFileLoggerObserver` rather than mixed into `TaskModel` or `TaskGuiController`.
+- **Open/Closed Principle (OCP):** The **Command** pattern allows adding new reversible user actions (e.g., `BulkDeleteCommand` or `ArchiveCompletedCommand`) by introducing a new `Command` subclass without modifying `CommandHistory`. Similarly, adding a new export format requires only a new `TaskExporter` implementation.
+- **Dependency Inversion Principle (DIP):** The **Observer** pattern inverts the Model-to-View notification dependency: `TaskModel` depends only on the Model-owned `TaskObserver` abstraction rather than concrete Swing `JFrame` classes, while high-level UI windows depend on `TaskObserver` and `TaskEvent`. Likewise, `TaskModel.exportTasks()` depends on `TaskExporter` rather than Apache Commons CSV or Google Gson, and `TaskController` depends on `TaskView` rather than `TaskConsoleView`. *(Note: `TaskController`, `TaskGuiController`, and the concrete commands intentionally depend on the concrete `TaskModel` class; extracting a `TaskOperations` interface is identified as a straightforward extension if Controller-to-Model decoupling is later required.)*
+
 ---
 
 ## 4. GoF Design Patterns Applied
 
-Each subsection below pairs the pattern's architectural justification with its **UML 2.5 class diagram**, its **code structure**, and the **exact Java 21 source code** implementing it.
+Each subsection pairs the pattern's architectural justification with its **UML 2.5 class diagram**, **package structure**, **key pattern-defining code excerpts**, and a **design analysis with concrete trade-offs**. Complete source files are linked in Appendix B.
 
 ---
 
-### 4.1 Creational Pattern: Builder (`Task.Builder`)
+### 4.1 Creational Pattern: Builder (Task.Builder)
 
 **Location:** Model layer (`com.todolist.model.Task.Builder`).
 
@@ -91,11 +109,9 @@ Each subsection below pairs the pattern's architectural justification with its *
 
 **Rejected Alternative:** Telescoping constructors reduce readability and invite positional argument errors; public mutable setters allow partially initialized objects and compromise Undo/Redo snapshot integrity.
 
-**Implementation:** `Task` is immutable (`private final` fields, unmodifiable tag list, private constructor). `Task.Builder` provides a fluent API plus `Builder.from(Task)` for safe edited copies and validates all invariants in `build()`.
-
 ![Figure 2. Creational Pattern — Builder Class Diagram](UML_Class_Builder.png)
 
-*Figure 2. Creational Pattern — Builder Class Diagram (`Task.Builder` Validation and Immutability).*
+*Figure 2. Creational Pattern — Builder Class Diagram (Task.Builder Validation and Immutability).*
 
 #### Code Structure (Builder Pattern)
 
@@ -106,28 +122,15 @@ com.todolist.model
     └── Task.Builder       # Static nested Builder (fluent API, Builder.from(), build() validation)
 ```
 
-#### Source Code (`Task.java`)
+#### Key Excerpts (`Task.java`)
 
 ```java
-package com.todolist.model;
-
-import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Objects;
-import java.util.Set;
-
+// Task.java — Immutable Product & Private Constructor
 public final class Task {
-
     private final int id;
-    private final String title;
-    private final String description;
+    private final String title, description, category;
     private final Priority priority;
     private final LocalDate dueDate;
-    private final String category;
     private final List<String> tags;
     private final boolean completed;
 
@@ -141,147 +144,76 @@ public final class Task {
         this.tags = Collections.unmodifiableList(new ArrayList<>(builder.tags));
         this.completed = builder.completed;
     }
-
-    public int getId()              { return id; }
-    public String getTitle()        { return title; }
-    public String getDescription()  { return description; }
-    public Priority getPriority()   { return priority; }
-    public LocalDate getDueDate()   { return dueDate; }
-    public String getCategory()     { return category; }
-    public List<String> getTags()   { return tags; }
-    public boolean isCompleted()    { return completed; }
-
-    public static final class Builder {
-
-        private int id = 0;
-        private String title;
-        private String description = "";
-        private Priority priority = Priority.MEDIUM;
-        private LocalDate dueDate = null;
-        private String category = "General";
-        private final List<String> tags = new ArrayList<>();
-        private boolean completed = false;
-
-        public Builder(String title) {
-            this.title = title;
-        }
-
-        public static Builder from(Task existing) {
-            if (existing == null) {
-                throw new IllegalArgumentException("Existing task cannot be null.");
-            }
-            return new Builder(existing.getTitle())
-                    .id(existing.getId())
-                    .description(existing.getDescription())
-                    .priority(existing.getPriority())
-                    .dueDate(existing.getDueDate())
-                    .category(existing.getCategory())
-                    .tags(existing.getTags())
-                    .completed(existing.isCompleted());
-        }
-
-        public Builder id(int id)                   { this.id = id; return this; }
-        public Builder title(String title)          { this.title = title; return this; }
-        public Builder description(String desc)     { this.description = desc; return this; }
-        public Builder priority(Priority priority)  { this.priority = priority; return this; }
-        public Builder dueDate(LocalDate dueDate)   { this.dueDate = dueDate; return this; }
-        public Builder category(String category)    { this.category = category; return this; }
-        public Builder addTag(String tag)           { this.tags.add(tag); return this; }
-        public Builder completed(boolean completed) { this.completed = completed; return this; }
-
-        public Builder dueDate(String isoDate) {
-            if (isoDate == null || isoDate.trim().isEmpty()) {
-                this.dueDate = null;
-                return this;
-            }
-            try {
-                this.dueDate = LocalDate.parse(isoDate.trim());
-                return this;
-            } catch (DateTimeParseException e) {
-                throw new IllegalArgumentException(
-                        "Invalid due date '" + isoDate + "'. Expected format: YYYY-MM-DD.", e);
-            }
-        }
-
-        public Builder tags(List<String> tags) {
-            if (tags == null) {
-                throw new IllegalArgumentException("Tags list cannot be null.");
-            }
-            this.tags.clear();
-            this.tags.addAll(tags);
-            return this;
-        }
-
-        public Task build() {
-            if (title == null || title.trim().isEmpty()) {
-                throw new IllegalArgumentException("Task title cannot be null or blank.");
-            }
-            String trimmedTitle = title.trim();
-            if (trimmedTitle.length() > 200) {
-                throw new IllegalArgumentException("Task title cannot exceed 200 characters.");
-            }
-            if (id < 0) {
-                throw new IllegalArgumentException("Task ID cannot be negative.");
-            }
-            if (priority == null) {
-                throw new IllegalArgumentException("Task priority cannot be null.");
-            }
-
-            Set<String> normalizedTags = new LinkedHashSet<>();
-            for (String rawTag : tags) {
-                if (rawTag == null || rawTag.trim().isEmpty()) {
-                    throw new IllegalArgumentException("Task tags cannot contain null or blank values.");
-                }
-                normalizedTags.add(rawTag.trim());
-            }
-
-            this.title = trimmedTitle;
-            this.description = (description == null) ? "" : description.trim();
-            this.category = (category == null || category.trim().isEmpty()) ? "General" : category.trim();
-            this.tags.clear();
-            this.tags.addAll(normalizedTags);
-
-            return new Task(this);
-        }
-    }
 }
 ```
 
+```java
+// Task.Builder — Copy Factory & Centralized Validation in build()
+public static Builder from(Task existing) {
+    if (existing == null) throw new IllegalArgumentException("Existing task cannot be null.");
+    return new Builder(existing.getTitle()).id(existing.getId())
+            .description(existing.getDescription()).priority(existing.getPriority())
+            .dueDate(existing.getDueDate()).category(existing.getCategory())
+            .tags(existing.getTags()).completed(existing.isCompleted());
+}
+
+public Task build() {
+    if (title == null || title.trim().isEmpty())
+        throw new IllegalArgumentException("Task title cannot be null or blank.");
+    String trimmedTitle = title.trim();
+    if (trimmedTitle.length() > 200)
+        throw new IllegalArgumentException("Task title cannot exceed 200 characters.");
+    if (id < 0)       throw new IllegalArgumentException("Task ID cannot be negative.");
+    if (priority == null) throw new IllegalArgumentException("Task priority cannot be null.");
+
+    Set<String> normalizedTags = new LinkedHashSet<>();
+    for (String rawTag : tags) {
+        if (rawTag == null || rawTag.trim().isEmpty())
+            throw new IllegalArgumentException("Task tags cannot contain null or blank values.");
+        normalizedTags.add(rawTag.trim());
+    }
+    this.title = trimmedTitle;
+    this.description = (description == null) ? "" : description.trim();
+    this.category = (category == null || category.trim().isEmpty()) ? "General" : category.trim();
+    this.tags.clear();
+    this.tags.addAll(normalizedTags);
+    return new Task(this);
+}
+```
+
+#### Design Analysis & Trade-offs
+- **Why it matters:** Combining `Task.Builder` with a private constructor and `Collections.unmodifiableList` guarantees that every `Task` reference stored in `TaskModel`, pushed onto `CommandHistory`, or broadcast inside a `TaskEvent` is valid and immutable—eliminating aliasing bugs during Undo/Redo and cross-window EDT rendering. `Builder.from(Task)` makes creating modified copies concise (e.g., `TaskGuiController.editTask()` and `ToggleTaskStatusCommand`).
+- **Trade-offs:** (1) Builder introduces field duplication between `Task` and `Task.Builder`, increasing boilerplate when adding new attributes. (2) Calling `build()` mutates the builder's own fields during normalization (analyzed in Section 6).
+
 ---
 
-### 4.2 Structural Pattern: Adapter (`CsvTaskExportAdapter` & `JsonTaskExportAdapter`)
+### 4.2 Structural Pattern: Adapter (CsvTaskExportAdapter & JsonTaskExportAdapter)
 
 **Location:** Model boundary (`com.todolist.model.export`).
 
-**Problem Solved:** Third-party libraries—Apache Commons CSV (`CSVPrinter`, `CSVFormat`) [4] and Google Gson (`Gson`) [5]—expose incompatible APIs that have no awareness of `Task` or Java 21 `LocalDate` formatting.
+**Problem Solved:** Third-party libraries—Apache Commons CSV (`CSVPrinter`, `CSVFormat`) [4] and Google Gson (`Gson`) [5]—expose incompatible APIs that have no awareness of `Task` or Java 21 `LocalDate` serialization constraints.
 
 **Rejected Alternative:** Hand-written CSV string concatenation mixes formatting into `TaskModel` and breaks on embedded commas or double quotes; calling third-party APIs inside the Controller tightly couples control logic to external vendors.
 
-**Implementation:** Both adapters implement the domain `TaskExporter` interface (`export(List<Task>)`, `getFormatName()`, `getFileExtension()`), translating immutable `Task` lists into RFC 4180 CSV or pretty-printed JSON.
+**Adapter vs. Strategy Clarification:** Although `TaskExporter` is a domain interface designed by our team rather than a pre-existing legacy interface, `CsvTaskExportAdapter` and `JsonTaskExportAdapter` genuinely fulfill the **Object Adapter** pattern because each class wraps an incompatible external library (`CSVPrinter`/`CSVFormat` and `Gson`) and translates `Task` objects into each library's native data model (record arrays vs. ordered `Map` structures). At runtime, because the Controller can swap between multiple `TaskExporter` implementations polymorphically, the interface also serves a **Strategy-like** role at the call site—a common structural/behavioral overlap in real-world Java systems.
 
 ![Figure 3. Structural Pattern — Adapter Class Diagram](UML_Class_Adapter.png)
 
-*Figure 3. Structural Pattern — Adapter Class Diagram (`TaskExporter` with Apache Commons CSV and Google Gson).*
+*Figure 3. Structural Pattern — Adapter Class Diagram (TaskExporter with Apache Commons CSV and Google Gson).*
 
 #### Code Structure (Adapter Pattern)
 
 ```text
 com.todolist.model.export
 ├── TaskExporter.java            # Target Interface expected by TaskModel
-├── CsvTaskExportAdapter.java    # Concrete Adapter wrapping Apache Commons CSV (CSVPrinter / CSVFormat)
-└── JsonTaskExportAdapter.java   # Concrete Adapter wrapping Google Gson (Gson / GsonBuilder)
+├── CsvTaskExportAdapter.java    # Object Adapter wrapping Apache Commons CSV (CSVPrinter / CSVFormat)
+└── JsonTaskExportAdapter.java   # Object Adapter wrapping Google Gson (Gson / GsonBuilder)
 ```
 
-#### Source Code (`TaskExporter.java`, `CsvTaskExportAdapter.java`, `JsonTaskExportAdapter.java`)
+#### Key Excerpts (`TaskExporter`, `CsvTaskExportAdapter`, `JsonTaskExportAdapter`)
 
 ```java
 // TaskExporter.java — Target Interface
-package com.todolist.model.export;
-
-import com.todolist.model.Task;
-import java.io.IOException;
-import java.util.List;
-
 public interface TaskExporter {
     String export(List<Task> tasks) throws IOException;
     String getFormatName();
@@ -290,440 +222,168 @@ public interface TaskExporter {
 ```
 
 ```java
-// CsvTaskExportAdapter.java — Concrete Adapter for Apache Commons CSV
-package com.todolist.model.export;
-
-import com.todolist.model.Task;
-import java.io.IOException;
-import java.io.StringWriter;
-import java.util.List;
-import org.apache.commons.csv.CSVFormat;
-import org.apache.commons.csv.CSVPrinter;
-
-public class CsvTaskExportAdapter implements TaskExporter {
-
-    private static final String[] HEADERS = {
-        "ID", "TITLE", "DESCRIPTION", "PRIORITY", "DUE_DATE", "CATEGORY", "TAGS", "STATUS"
-    };
-
-    private final CSVFormat csvFormat;
-
-    public CsvTaskExportAdapter() {
-        this.csvFormat = CSVFormat.DEFAULT.builder()
-                .setHeader(HEADERS)
-                .build();
-    }
-
-    @Override
-    public String export(List<Task> tasks) throws IOException {
-        if (tasks == null) {
-            throw new IllegalArgumentException("Tasks list cannot be null.");
+// CsvTaskExportAdapter.java — Adapting Apache Commons CSV (CSVPrinter)
+@Override
+public String export(List<Task> tasks) throws IOException {
+    if (tasks == null) throw new IllegalArgumentException("Tasks list cannot be null.");
+    StringWriter out = new StringWriter();
+    try (CSVPrinter printer = new CSVPrinter(out, csvFormat)) {
+        for (Task task : tasks) {
+            printer.printRecord(
+                    task.getId(), task.getTitle(), task.getDescription(),
+                    task.getPriority().name(),
+                    task.getDueDate() != null ? task.getDueDate().toString() : "",
+                    task.getCategory(), String.join("; ", task.getTags()),
+                    task.isCompleted() ? "COMPLETED" : "PENDING");
         }
-        StringWriter out = new StringWriter();
-        try (CSVPrinter printer = new CSVPrinter(out, csvFormat)) {
-            for (Task task : tasks) {
-                printer.printRecord(
-                        task.getId(),
-                        task.getTitle(),
-                        task.getDescription(),
-                        task.getPriority().name(),
-                        task.getDueDate() != null ? task.getDueDate().toString() : "",
-                        task.getCategory(),
-                        String.join("; ", task.getTags()),
-                        task.isCompleted() ? "COMPLETED" : "PENDING"
-                );
-            }
-        }
-        return out.toString();
     }
-
-    @Override public String getFormatName()    { return "CSV (Apache Commons CSV)"; }
-    @Override public String getFileExtension() { return "csv"; }
+    return out.toString();
 }
 ```
 
 ```java
-// JsonTaskExportAdapter.java — Concrete Adapter for Google Gson
-package com.todolist.model.export;
-
-import com.google.gson.Gson;
-import com.google.gson.GsonBuilder;
-import com.todolist.model.Task;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
-
-public class JsonTaskExportAdapter implements TaskExporter {
-
-    private final Gson gson;
-
-    public JsonTaskExportAdapter() {
-        this.gson = new GsonBuilder()
-                .setPrettyPrinting()
-                .serializeNulls()
-                .create();
+// JsonTaskExportAdapter.java — Adapting Google Gson (Java 21 LocalDate mapping)
+@Override
+public String export(List<Task> tasks) {
+    if (tasks == null) throw new IllegalArgumentException("Tasks list cannot be null.");
+    List<Map<String, Object>> records = new ArrayList<>();
+    for (Task task : tasks) {
+        Map<String, Object> record = new LinkedHashMap<>();
+        record.put("id", task.getId());
+        record.put("title", task.getTitle());
+        record.put("description", task.getDescription());
+        record.put("priority", task.getPriority().name());
+        record.put("dueDate", task.getDueDate() != null ? task.getDueDate().toString() : null);
+        record.put("category", task.getCategory());
+        record.put("tags", new ArrayList<>(task.getTags()));
+        record.put("status", task.isCompleted() ? "COMPLETED" : "PENDING");
+        records.add(record);
     }
-
-    @Override
-    public String export(List<Task> tasks) {
-        if (tasks == null) {
-            throw new IllegalArgumentException("Tasks list cannot be null.");
-        }
-        List<Map<String, Object>> records = new ArrayList<>();
-        for (Task task : tasks) {
-            Map<String, Object> record = new LinkedHashMap<>();
-            record.put("id", task.getId());
-            record.put("title", task.getTitle());
-            record.put("description", task.getDescription());
-            record.put("priority", task.getPriority().name());
-            record.put("dueDate", task.getDueDate() != null ? task.getDueDate().toString() : null);
-            record.put("category", task.getCategory());
-            record.put("tags", new ArrayList<>(task.getTags()));
-            record.put("status", task.isCompleted() ? "COMPLETED" : "PENDING");
-            records.add(record);
-        }
-        return gson.toJson(records);
-    }
-
-    @Override public String getFormatName()    { return "JSON (Google Gson)"; }
-    @Override public String getFileExtension() { return "json"; }
+    return gson.toJson(records);
 }
 ```
 
+#### Design Analysis & Trade-offs
+- **Why it matters:** Isolating Commons CSV and Gson behind `TaskExporter` keeps `TaskModel.exportTasks()` completely vendor-agnostic, guarantees RFC 4180 CSV escaping for embedded commas/quotes, and avoids Java 21 reflective access errors on `java.time.LocalDate` inside Gson by explicitly projecting tasks into `LinkedHashMap` records.
+- **Trade-offs:** (1) Returning a single `String` from `export(List<Task>)` buffers the entire output in memory, which fits desktop task lists well but would require a streaming `Writer` signature for tens of thousands of records. (2) Both adapters hardcode their output columns/fields rather than accepting user-selected schemas.
+
 ---
 
-### 4.3 Behavioral Pattern: Command (`Command` & `CommandHistory`)
+### 4.3 Behavioral Pattern: Command (Command & CommandHistory)
 
 **Location:** Controller layer (`com.todolist.controller.command`), with `TaskModel` acting as Receiver.
 
-**Problem Solved:** Users require reliable multi-step Undo and Redo across additions, edits, status toggles, and deletions, including restoring deleted tasks at their exact prior index.
+**Problem Solved:** Users require reliable multi-step Undo and Redo across additions, edits, status toggles, and deletions, including restoring deleted tasks at their exact prior index and preserving original task IDs.
 
 **Rejected Alternative:** Deep-cloning the entire task list on every edit wastes memory; a monolithic `switch` statement in the Controller scatters reversal logic and violates the Open/Closed Principle [2].
 
-**Implementation:** `Command` declares `execute()`, `undo()`, and `getDescription()`. Four concrete commands (`AddTaskCommand`, `EditTaskCommand`, `ToggleTaskStatusCommand`, `DeleteTaskCommand`) store minimal reversal state, while `CommandHistory` manages `undoStack` and `redoStack`.
-
 ![Figure 4. Behavioral Pattern — Command Class Diagram](UML_Class_Command.png)
 
-*Figure 4. Behavioral Pattern — Command Class Diagram (`CommandHistory` Undo/Redo Architecture).*
+*Figure 4. Behavioral Pattern — Command Class Diagram (CommandHistory Undo/Redo Architecture).*
 
 #### Code Structure (Command Pattern)
 
 ```text
 com.todolist.controller.command
 ├── Command.java                  # Command Interface (execute, undo, getDescription)
-├── CommandHistory.java           # Invoker managing undoStack & redoStack
+├── CommandHistory.java           # Invoker managing undoStack & redoStack (peek-before-pop in v1.1.0)
 ├── AddTaskCommand.java           # Concrete Command: adds task / restores exact ID on redo
 ├── EditTaskCommand.java          # Concrete Command: swaps updated & previous immutable snapshots
 ├── ToggleTaskStatusCommand.java  # Concrete Command: flips completion status via Task.Builder.from()
 └── DeleteTaskCommand.java        # Concrete Command: deletes task & restores exact index on undo
 ```
 
-#### Source Code (`Command.java`, `CommandHistory.java`, and Concrete Commands)
+#### Key Excerpts (`Command`, `CommandHistory`, `DeleteTaskCommand`)
 
 ```java
-// Command.java — Command Interface
-package com.todolist.controller.command;
-
+// Command.java & CommandHistory.java — Peek-Before-Pop Stack Safety (v1.1.0)
 public interface Command {
     void execute();
     void undo();
     String getDescription();
 }
-```
-
-```java
-// CommandHistory.java — Invoker & Undo/Redo Stack Manager
-package com.todolist.controller.command;
-
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Deque;
-import java.util.List;
-import java.util.Optional;
 
 public class CommandHistory {
-
     private final Deque<Command> undoStack = new ArrayDeque<>();
     private final Deque<Command> redoStack = new ArrayDeque<>();
 
     public void executeCommand(Command command) {
-        if (command == null) {
-            throw new IllegalArgumentException("Command cannot be null.");
-        }
+        if (command == null) throw new IllegalArgumentException("Command cannot be null.");
         command.execute();
         undoStack.push(command);
         redoStack.clear();
     }
 
-    public boolean canUndo() { return !undoStack.isEmpty(); }
-    public boolean canRedo() { return !redoStack.isEmpty(); }
-
     public Optional<String> undo() {
-        if (undoStack.isEmpty()) {
-            return Optional.empty();
-        }
-        Command command = undoStack.pop();
+        if (undoStack.isEmpty()) return Optional.empty();
+        Command command = undoStack.peek();
         command.undo();
+        undoStack.pop();
         redoStack.push(command);
         return Optional.of(command.getDescription());
     }
 
     public Optional<String> redo() {
-        if (redoStack.isEmpty()) {
-            return Optional.empty();
-        }
-        Command command = redoStack.pop();
+        if (redoStack.isEmpty()) return Optional.empty();
+        Command command = redoStack.peek();
         command.execute();
+        redoStack.pop();
         undoStack.push(command);
         return Optional.of(command.getDescription());
     }
-
-    public List<String> getUndoHistory() {
-        List<String> entries = new ArrayList<>();
-        for (Command command : undoStack) {
-            entries.add(command.getDescription());
-        }
-        return Collections.unmodifiableList(entries);
-    }
-
-    public List<String> getRedoHistory() {
-        List<String> entries = new ArrayList<>();
-        for (Command command : redoStack) {
-            entries.add(command.getDescription());
-        }
-        return Collections.unmodifiableList(entries);
-    }
 }
 ```
 
 ```java
-// AddTaskCommand.java — Concrete Command (Add + Exact ID/Index Redo)
-package com.todolist.controller.command;
-
-import com.todolist.model.Task;
-import com.todolist.model.TaskModel;
-
-public class AddTaskCommand implements Command {
-
-    private final TaskModel model;
-    private final Task draftTask;
-    private Task addedTask;
-    private int addedIndex = -1;
-
-    public AddTaskCommand(TaskModel model, Task draftTask) {
-        if (model == null || draftTask == null) {
-            throw new IllegalArgumentException("Model and draft task cannot be null.");
-        }
-        this.model = model;
-        this.draftTask = draftTask;
-    }
-
-    @Override
-    public void execute() {
-        if (addedTask == null) {
-            addedTask = model.addTask(draftTask);
-            addedIndex = model.indexOfTask(addedTask.getId());
-        } else {
-            model.restoreTaskAt(addedTask, addedIndex);
-        }
-    }
-
-    @Override
-    public void undo() {
-        if (addedTask != null) {
-            model.deleteTask(addedTask.getId());
-        }
-    }
-
-    @Override
-    public String getDescription() {
-        Task target = (addedTask != null) ? addedTask : draftTask;
-        String idPrefix = target.getId() > 0 ? "#" + target.getId() + " " : "";
-        return "Add Task " + idPrefix + "\"" + target.getTitle() + "\"";
-    }
-}
-```
-
-```java
-// EditTaskCommand.java — Concrete Command (Immutable Snapshot Swap)
-package com.todolist.controller.command;
-
-import com.todolist.model.Task;
-import com.todolist.model.TaskModel;
-
-public class EditTaskCommand implements Command {
-
-    private final TaskModel model;
-    private final int taskId;
-    private final Task updatedTask;
-    private Task previousTask;
-
-    public EditTaskCommand(TaskModel model, Task updatedTask) {
-        if (model == null || updatedTask == null) {
-            throw new IllegalArgumentException("Model and updated task cannot be null.");
-        }
-        this.model = model;
-        this.taskId = updatedTask.getId();
-        this.updatedTask = updatedTask;
-    }
-
-    @Override
-    public void execute() {
-        if (previousTask == null) {
-            previousTask = model.findTaskById(taskId)
-                    .orElseThrow(() -> new IllegalArgumentException(
-                            "Task with ID #" + taskId + " was not found."));
-        }
-        if (!model.replaceTask(updatedTask)) {
-            throw new IllegalStateException("Failed to update task #" + taskId + ".");
-        }
-    }
-
-    @Override
-    public void undo() {
-        if (previousTask != null) {
-            model.replaceTask(previousTask);
-        }
-    }
-
-    @Override
-    public String getDescription() {
-        return "Edit Task #" + taskId + " \"" + updatedTask.getTitle() + "\"";
-    }
-}
-```
-
-```java
-// ToggleTaskStatusCommand.java — Concrete Command (Status Flip)
-package com.todolist.controller.command;
-
-import com.todolist.model.Task;
-import com.todolist.model.TaskModel;
-
-public class ToggleTaskStatusCommand implements Command {
-
-    private final TaskModel model;
-    private final int taskId;
-    private Task previousTask;
-    private Task toggledTask;
-
-    public ToggleTaskStatusCommand(TaskModel model, int taskId) {
-        if (model == null) {
-            throw new IllegalArgumentException("Model cannot be null.");
-        }
-        this.model = model;
-        this.taskId = taskId;
-    }
-
-    @Override
-    public void execute() {
-        if (previousTask == null) {
-            previousTask = model.findTaskById(taskId)
-                    .orElseThrow(() -> new IllegalArgumentException(
-                            "Task with ID #" + taskId + " was not found."));
-            toggledTask = Task.Builder.from(previousTask)
-                    .completed(!previousTask.isCompleted())
-                    .build();
-        }
-        if (!model.replaceTask(toggledTask)) {
-            throw new IllegalStateException("Failed to toggle task #" + taskId + ".");
-        }
-    }
-
-    @Override
-    public void undo() {
-        if (previousTask != null) {
-            model.replaceTask(previousTask);
-        }
-    }
-
-    @Override
-    public String getDescription() {
-        if (toggledTask != null) {
-            String targetStatus = toggledTask.isCompleted() ? "COMPLETED" : "PENDING";
-            return "Toggle Task #" + taskId + " -> " + targetStatus;
-        }
-        return "Toggle Task #" + taskId;
-    }
-}
-```
-
-```java
-// DeleteTaskCommand.java — Concrete Command (Delete + Exact Index Restore)
-package com.todolist.controller.command;
-
-import com.todolist.model.Task;
-import com.todolist.model.TaskModel;
-import java.util.Optional;
-
+// DeleteTaskCommand.java — Representative Concrete Command (Exact Index Restoration)
 public class DeleteTaskCommand implements Command {
-
     private final TaskModel model;
     private final int taskId;
     private Task deletedTask;
     private int originalIndex = -1;
 
-    public DeleteTaskCommand(TaskModel model, int taskId) {
-        if (model == null) {
-            throw new IllegalArgumentException("Model cannot be null.");
-        }
-        this.model = model;
-        this.taskId = taskId;
-    }
-
     @Override
     public void execute() {
         int index = model.indexOfTask(taskId);
         Optional<Task> removed = model.deleteTask(taskId);
-        if (removed.isEmpty() || index < 0) {
+        if (removed.isEmpty() || index < 0)
             throw new IllegalArgumentException("Task with ID #" + taskId + " was not found.");
-        }
         this.deletedTask = removed.get();
         this.originalIndex = index;
     }
 
     @Override
     public void undo() {
-        if (deletedTask != null) {
-            model.restoreTaskAt(deletedTask, originalIndex);
-        }
-    }
-
-    @Override
-    public String getDescription() {
-        if (deletedTask != null) {
-            return "Delete Task #" + taskId + " \"" + deletedTask.getTitle() + "\"";
-        }
-        return "Delete Task #" + taskId;
+        if (deletedTask != null) model.restoreTaskAt(deletedTask, originalIndex);
     }
 }
 ```
 
+#### Design Analysis & Trade-offs
+- **Why it matters:** Because `Task` is immutable, each concrete command stores only a lightweight delta (`previousTask`, `deletedTask` + `originalIndex`, or `addedTask` + `addedIndex`) instead of cloning the full repository. In v1.1.0, `undo()` and `redo()` peek before popping so an exception inside a command cannot silently lose history, while `executeCommand()` pushes only after `execute()` succeeds and clears `redoStack` to preserve chronological consistency.
+- **Trade-offs:** (1) Every new mutable user operation requires a dedicated `Command` class, slightly increasing class count. (2) `undoStack` remains unbounded in memory (tracked as an open limitation in Section 6).
+
 ---
 
-### 4.4 Behavioral Pattern: Observer (`TaskSubject`, `TaskObserver`, `TaskEvent`, `AuditFileLoggerObserver` & 3 Swing Windows)
+### 4.4 Behavioral Pattern: Observer (TaskSubject, TaskObserver, TaskEvent, AuditFileLoggerObserver & 3 Swing Windows)
 
 **Location:** Contracts and persistent logger in `com.todolist.model.observer`; Concrete Subject in `TaskModel`; three GUI Concrete Observers in `com.todolist.view.swing`.
 
 **Problem Solved:** Whenever any mutation or Undo/Redo alters `TaskModel`, four independent subsystems must react immediately: (1) `TaskManagerFrame` refreshes the main task table and Undo/Redo button states; (2) `LiveStatsDashboardFrame` recalculates Total, Completed, Pending, High-Priority, Overdue KPIs, completion percentage, and category counts; (3) `ActivityAlertsFrame` streams the live event feed and updates overdue/high-priority alert banners; and (4) `AuditFileLoggerObserver` appends a timestamped line to `task_audit.log` on disk. Under strict MVC, `TaskModel` must not import any Swing window or controller.
 
 **Rejected Alternatives:**
-- *Manual cross-window refresh calls in the Controller:* Introduces severe tight coupling between independent windows and mixes disk auditing into UI control logic.
+- *Manual cross-window refresh calls in the Controller:* Introduces tight coupling between independent windows and mixes disk auditing into UI control logic.
 - *Periodic timer polling from each Swing window:* Wastes CPU cycles, introduces visible latency, and fails to capture transient events (such as Undo/Redo) reliably for persistent auditing.
-
-**Implementation:** `TaskModel` implements `TaskSubject` and broadcasts immutable `TaskEvent` payloads (`ADDED`, `UPDATED`, `DELETED`, `RESTORED`) via `notifyObservers(TaskEvent)`. All three Swing windows safely dispatch UI updates via `SwingUtilities.invokeLater(...)` [3], while `AuditFileLoggerObserver` writes directly to `task_audit.log`.
 
 ![Figure 5. Behavioral Pattern — UML 2.5 Observer Class Diagram](UML_Class_Observer.png)
 
-*Figure 5. Behavioral Pattern — UML 2.5 Observer Class Diagram (`TaskModel` Subject, `TaskEvent` Payload, `AuditFileLoggerObserver`, and 3 Swing Windows).*
+*Figure 5. Behavioral Pattern — UML 2.5 Observer Class Diagram (TaskModel Subject, TaskEvent Payload, AuditFileLoggerObserver, and 3 Swing Windows).*
 
 #### Code Structure (Observer Pattern)
 
 ```text
 com.todolist.model
-├── TaskModel.java                     # Concrete Subject (implements TaskSubject, broadcasts TaskEvent)
+├── TaskModel.java                     # Concrete Subject (implements TaskSubject, isolated broadcast in v1.1.0)
 └── observer/
     ├── TaskSubject.java               # Subject Interface (addObserver, removeObserver, notifyObservers)
     ├── TaskObserver.java              # Observer Interface (onTasksChanged(TaskEvent))
@@ -736,176 +396,56 @@ com.todolist.view.swing
 └── ActivityAlertsFrame.java           # Concrete Observer #3 (real-time event stream + overdue alerts)
 ```
 
-#### Source Code (`TaskSubject`, `TaskObserver`, `TaskEvent`, `TaskModel` Broadcast, `AuditFileLoggerObserver`, and Swing Observer Callback)
+#### Key Excerpts (Subject Broadcast, Disk Audit Observer, and EDT-Safe Swing Observer)
 
 ```java
-// TaskSubject.java — Subject Interface
-package com.todolist.model.observer;
-
-public interface TaskSubject {
-    void addObserver(TaskObserver observer);
-    void removeObserver(TaskObserver observer);
-    void notifyObservers(TaskEvent event);
-}
-```
-
-```java
-// TaskObserver.java — Observer Interface
-package com.todolist.model.observer;
-
-public interface TaskObserver {
-    void onTasksChanged(TaskEvent event);
-}
-```
-
-```java
-// TaskEvent.java — Immutable Event Payload
-package com.todolist.model.observer;
-
-import com.todolist.model.Task;
-import java.time.Instant;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
-import java.util.Collections;
-import java.util.List;
-
-public final class TaskEvent {
-
-    public enum EventType { ADDED, UPDATED, DELETED, RESTORED }
-
-    private static final DateTimeFormatter LOG_TIME_FORMAT =
-            DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss").withZone(ZoneId.systemDefault());
-
-    private final EventType type;
-    private final Instant timestamp;
-    private final Task affectedTask;
-    private final List<Task> snapshot;
-    private final String message;
-
-    public TaskEvent(EventType type, Task affectedTask, List<Task> snapshot, String message) {
-        if (type == null)     throw new IllegalArgumentException("EventType cannot be null.");
-        if (snapshot == null) throw new IllegalArgumentException("Task snapshot cannot be null.");
-        this.type = type;
-        this.timestamp = Instant.now();
-        this.affectedTask = affectedTask;
-        this.snapshot = Collections.unmodifiableList(snapshot);
-        this.message = (message == null) ? "" : message;
-    }
-
-    public EventType getType()      { return type; }
-    public Instant getTimestamp()   { return timestamp; }
-    public Task getAffectedTask()   { return affectedTask; }
-    public List<Task> getSnapshot() { return snapshot; }
-    public String getMessage()      { return message; }
-
-    public String formatLogLine() {
-        return String.format("[%s] [%s] %s (Total tasks: %d)",
-                LOG_TIME_FORMAT.format(timestamp), type.name(), message, snapshot.size());
-    }
-}
-```
-
-```java
-// TaskModel.java (Observer Excerpt) — Concrete Subject
-public class TaskModel implements TaskSubject {
-
-    private final List<TaskObserver> observers = new ArrayList<>();
-
-    @Override
-    public void addObserver(TaskObserver observer) {
-        if (observer == null) {
-            throw new IllegalArgumentException("TaskObserver cannot be null.");
-        }
-        if (!observers.contains(observer)) {
-            observers.add(observer);
-        }
-    }
-
-    @Override
-    public void removeObserver(TaskObserver observer) {
-        if (observer != null) {
-            observers.remove(observer);
-        }
-    }
-
-    @Override
-    public void notifyObservers(TaskEvent event) {
-        if (event == null) {
-            throw new IllegalArgumentException("TaskEvent cannot be null.");
-        }
-        for (TaskObserver observer : new ArrayList<>(observers)) {
-            observer.onTasksChanged(event);
-        }
-    }
-}
-```
-
-```java
-// AuditFileLoggerObserver.java — Concrete Observer #4 (Disk Audit Logger)
-package com.todolist.model.observer;
-
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.StandardOpenOption;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-
-public class AuditFileLoggerObserver implements TaskObserver {
-
-    private final Path logFilePath;
-    private final List<String> recordedEntries = new ArrayList<>();
-    private String lastError;
-
-    public AuditFileLoggerObserver(Path logFilePath) {
-        if (logFilePath == null) {
-            throw new IllegalArgumentException("Audit log file path cannot be null.");
-        }
-        this.logFilePath = logFilePath;
-    }
-
-    @Override
-    public void onTasksChanged(TaskEvent event) {
-        if (event == null) {
-            return;
-        }
-        String line = event.formatLogLine();
-        recordedEntries.add(line);
+// TaskModel.java — Concrete Subject with Per-Observer Exception Isolation (v1.1.0)
+@Override
+public void notifyObservers(TaskEvent event) {
+    if (event == null) throw new IllegalArgumentException("TaskEvent cannot be null.");
+    lastNotificationErrors.clear();
+    for (TaskObserver observer : new ArrayList<>(observers)) {
         try {
-            Path parent = logFilePath.getParent();
-            if (parent != null) {
-                Files.createDirectories(parent);
-            }
-            Files.writeString(logFilePath, line + System.lineSeparator(),
-                    StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
-            this.lastError = null;
-        } catch (IOException e) {
-            this.lastError = "Failed to write audit log: " + e.getMessage();
+            observer.onTasksChanged(event);
+        } catch (RuntimeException ex) {
+            lastNotificationErrors.add(ex);
         }
     }
-
-    public List<String> getRecordedEntries() { return Collections.unmodifiableList(recordedEntries); }
-    public String getLastError()             { return lastError; }
 }
 ```
 
 ```java
-// LiveStatsDashboardFrame.java (Observer Excerpt) — Concrete Swing Observer (EDT-Safe)
-public class LiveStatsDashboardFrame extends JFrame implements TaskObserver {
+// AuditFileLoggerObserver.java & LiveStatsDashboardFrame.java — Concrete Observers
+@Override
+public void onTasksChanged(TaskEvent event) { // AuditFileLoggerObserver
+    if (event == null) return;
+    String line = event.formatLogLine();
+    recordedEntries.add(line);
+    try {
+        Path parent = logFilePath.getParent();
+        if (parent != null) Files.createDirectories(parent);
+        Files.writeString(logFilePath, line + System.lineSeparator(),
+                StandardCharsets.UTF_8, StandardOpenOption.CREATE, StandardOpenOption.APPEND);
+        this.lastError = null;
+    } catch (IOException e) {
+        this.lastError = "Failed to write audit log: " + e.getMessage();
+    }
+}
 
-    @Override
-    public void onTasksChanged(TaskEvent event) {
-        Runnable updateUi = () -> updateMetrics(event.getSnapshot());
-        if (SwingUtilities.isEventDispatchThread()) {
-            updateUi.run();
-        } else {
-            SwingUtilities.invokeLater(updateUi);
-        }
+@Override
+public void onTasksChanged(TaskEvent event) { // LiveStatsDashboardFrame (EDT-safe)
+    Runnable updateUi = () -> updateMetrics(event.getSnapshot());
+    if (SwingUtilities.isEventDispatchThread()) {
+        updateUi.run();
+    } else {
+        SwingUtilities.invokeLater(updateUi);
     }
 }
 ```
+
+#### Design Analysis & Trade-offs
+- **Why it matters:** Passing an immutable `TaskEvent` push payload (`EventType`, timestamp, affected `Task`, and unmodifiable `snapshot`) ensures every observer reads a consistent point-in-time state without calling back into `TaskModel`. Iterating over `new ArrayList<>(observers)` safely permits dynamic unsubscription during notification, and wrapping each callback in `try/catch (RuntimeException)` (v1.1.0) guarantees that one failing observer cannot block sibling windows or the audit log—while avoiding `System.err` so `MvcArchitectureTest` remains satisfied.
+- **Trade-offs:** (1) Push-style full snapshots (`event.getSnapshot()`) simplify observer logic and thread safety, but pass the full list on every mutation rather than incremental diffs. (2) `AuditFileLoggerObserver` still writes synchronously on the calling thread (analyzed in Section 6).
 
 ---
 
@@ -924,35 +464,75 @@ Table 2 consolidates all four patterns, their rejected alternatives, and their M
 
 ---
 
-## 5. GitHub Engineering Workflow & DevOps Utilities
+## 5. Dynamic Behavioral Modeling (UML 2.5 Sequence Diagrams)
 
-To complement clean object-oriented design with modern software engineering practices, the public repository (`https://github.com/Mohamed1slem/todo-list`) integrates **four core GitHub utilities** that automate quality gates, standardize collaboration, and version formal deliverables. Table 3 summarizes each utility and its concrete artifact in the repository.
+To complement the static class diagrams in Section 4, Figures 6 and 7 trace runtime collaboration across the Controller, Command History, Model Subject, and all four Observers.
 
-**Table 3.** Four GitHub Engineering Utilities Configured in `Mohamed1slem/todo-list`.
+### 5.1 Observer Broadcast on Task Edit
 
-| # | GitHub Utility | Repository Artifact / Evidence | Engineering Purpose |
-| :-: | :--- | :--- | :--- |
-| **1** | **GitHub Actions CI** | `.github/workflows/ci.yml` (`Java 21 CI (Maven & JUnit 5)`) + live README status badge | Automatically checks out the code on `ubuntu-latest`, provisions Temurin JDK 21 with Maven caching, and runs `mvn -B test` (all 22 JUnit 5 + `MvcArchitectureTest` checks) on every push and Pull Request targeting `main`. |
-| **2** | **GitHub Issues & Templates** | `.github/ISSUE_TEMPLATE/bug_report.md`, `.github/ISSUE_TEMPLATE/feature_request.md`, closed Issues `#1` & `#2` | Standardizes defect reporting and enhancement proposals by requiring affected MVC layers, reproduction steps, and `MvcArchitectureTest` acceptance criteria. |
-| **3** | **Pull Requests & PR Template** | `.github/PULL_REQUEST_TEMPLATE.md`, merged PR `#3` (`feature/github-ci-and-docs` -> `main`) | Enforces a feature-branch review workflow with a mandatory verification checklist (JDK 21 build, JUnit 5 pass, strict MVC isolation, documentation sync) and automatic issue closure (`Closes #1`, `Closes #2`). |
-| **4** | **GitHub Releases (SemVer)** | Release `v1.0.0 — Lab 01 Final Submission (MVC + 4 GoF Patterns)` | Publishes an immutable, semantically versioned milestone snapshot of the verified Lab 01 codebase and technical report for grading and archival. |
+When the user submits the Edit Task dialog in `TaskManagerFrame`, the frame invokes `TaskGuiController.editTask()`. The controller retrieves the existing task via `TaskModel.findTaskById()`, constructs a validated immutable copy using `Task.Builder.from(existing)`, wraps it in an `EditTaskCommand`, and passes it to `CommandHistory.executeCommand()`. After `TaskModel.replaceTask()` persists the change, `notifyObservers()` iterates sequentially over a defensive copy of the registered observers in registration order (`Main.java`): `AuditFileLoggerObserver` appends to `task_audit.log` first on the calling thread, followed by the three Swing windows, each checking `SwingUtilities.isEventDispatchThread()` to update directly on the EDT or dispatch via `SwingUtilities.invokeLater()`.
+
+![Figure 6. UML 2.5 Sequence Diagram — Task Edit Execution and Sequential Observer Broadcast](fig6_seq_observer_edit.png)
+
+*Figure 6. UML 2.5 Sequence Diagram — Task Edit Execution and Sequential Observer Broadcast.*
+
+### 5.2 Command Undo Flow with Event Broadcast
+
+When the user clicks Undo, `TaskManagerFrame.handleUndo()` delegates to `TaskGuiController.undo()` and `CommandHistory.undo()`. `CommandHistory` peeks the top `EditTaskCommand` on `undoStack` and invokes `command.undo()`, which restores `previousTask` via `TaskModel.replaceTask()`. That model mutation triggers the same sequential `TaskEvent(UPDATED)` broadcast to all four observers. Once `command.undo()` returns without throwing, `CommandHistory` pops the command and pushes it onto `redoStack`, and `TaskManagerFrame.handleUndo()` refreshes the Undo/Redo button states.
+
+![Figure 7. UML 2.5 Sequence Diagram — Command Undo Reversal and Automatic Observer Synchronization](fig7_seq_command_undo.png)
+
+*Figure 7. UML 2.5 Sequence Diagram — Command Undo Reversal and Automatic Observer Synchronization.*
 
 ---
 
-## 6. Verification, Build, and Automated Test Results
+## 6. Design Trade-offs & Limitations
 
-The project compiles under JDK 21 (`compile.bat` / Maven) and is verified locally via `test.bat` as well as remotely in GitHub Actions CI (`mvn -B test`) across 22 automated JUnit 5 tests [6]. Table 4 reports the test suite breakdown.
+A critical review of the initial v1.0.0 implementation surfaced five concrete limitations. The first two were resolved in **v1.1.0** with dedicated JUnit 5 regression tests; the remaining three are documented with their runtime impact and planned remediations in Table 3.
 
-**Table 4.** Automated JUnit 5 Test Suite Results (`test.bat` & GitHub Actions CI, JDK 21).
+**Table 3.** Identified Implementation Limitations, Status, Runtime Impact, and Concrete Fixes.
+
+| # | Limitation | Status | Runtime Impact | Concrete Fix |
+| :-: | :--- | :---: | :--- | :--- |
+| **1** | **Unprotected observer loop (`TaskModel.notifyObservers`)** | **Resolved in v1.1.0** | Previously, one throwing observer aborted the loop and left sibling windows and `task_audit.log` out of sync. | Wrapped each `observer.onTasksChanged(event)` in `try/catch (RuntimeException)` and recorded errors in `getLastNotificationErrors()` (verified by `TaskObserverTest`). |
+| **2** | **Eager stack pop in `CommandHistory.undo()` / `redo()`** | **Resolved in v1.1.0** | Previously, an exception during `undo()` or `execute()` permanently lost the popped command from history. | Switched to `peek()` before invoking `undo()` / `execute()`, popping and pushing only after success (verified by `CommandHistoryTest`). |
+| **3** | **Self-mutating `Task.Builder.build()`** | Open | Reusing a `Builder` across multiple `build()` calls carries over normalized fields/tags as a side effect. | Compute normalized local variables inside `build()` and pass them to a package-private `Task(...)` constructor without mutating `Builder` fields. |
+| **4** | **Unbounded `undoStack` in `CommandHistory`** | Open | Long sessions retain immutable `Task` snapshots indefinitely, causing linear memory growth. | Add a configurable `maxHistorySize` (e.g., 100) and evict via `undoStack.removeLast()` when exceeded. |
+| **5** | **Synchronous disk I/O on Swing EDT (`AuditFileLoggerObserver`)** | Open | Slow disks or cloud-synced folders can briefly stall the Swing EDT during `Files.writeString(...)`. | Offload disk appends to `Executors.newSingleThreadExecutor()` to preserve ordering without blocking the EDT. |
+
+---
+
+## 7. GitHub Engineering Workflow & DevOps Utilities
+
+To complement clean object-oriented design with modern software engineering practices, the public repository (`https://github.com/Mohamed1slem/todo-list`) integrates **four core GitHub utilities** that automate quality gates, standardize collaboration, and version formal deliverables. Table 4 summarizes each utility and its concrete artifact in the repository.
+
+**Table 4.** Four GitHub Engineering Utilities Configured in `Mohamed1slem/todo-list`.
+
+| # | GitHub Utility | Repository Artifact / Evidence | Engineering Purpose |
+| :-: | :--- | :--- | :--- |
+| **1** | **GitHub Actions CI** | `.github/workflows/ci.yml` (`Java 21 CI (Maven & JUnit 5)`) + live README status badge | Automatically checks out the code on `ubuntu-latest`, provisions Temurin JDK 21 with Maven caching, and runs `mvn -B test` (all 24 JUnit 5 + `MvcArchitectureTest` checks) on every push and Pull Request targeting `main`. |
+| **2** | **GitHub Issues & Templates** | `.github/ISSUE_TEMPLATE/bug_report.md`, `.github/ISSUE_TEMPLATE/feature_request.md`, closed Issues `#1` & `#2` | Standardizes defect reporting and enhancement proposals by requiring affected MVC layers, reproduction steps, and `MvcArchitectureTest` acceptance criteria. |
+| **3** | **Pull Requests & PR Template** | `.github/PULL_REQUEST_TEMPLATE.md`, merged PR `#3` (`feature/github-ci-and-docs` -> `main`) | Enforces a feature-branch review workflow with a mandatory verification checklist (JDK 21 build, JUnit 5 pass, strict MVC isolation, documentation sync) and automatic issue closure (`Closes #1`, `Closes #2`). |
+| **4** | **Semantic Versioning (SemVer) Releases** | Release `v1.0.0 — Lab 01 Final Submission (MVC + 4 GoF Patterns)` | Publishes an immutable, semantically versioned milestone snapshot of the verified Lab 01 codebase and technical report for grading and archival. |
+
+---
+
+## 8. Verification, Build, and Automated Test Results
+
+The project compiles under JDK 21 (`compile.bat` / Maven) and is verified locally via `test.bat` as well as remotely in GitHub Actions CI (`mvn -B test`) across 24 automated JUnit 5 tests [6]. Table 5 reports the test suite breakdown.
+
+**Table 5.** Automated JUnit 5 Test Suite Results (`test.bat` & GitHub Actions CI, JDK 21).
 
 | Test Suite | Passed / Total | Verified Behavior |
 | :--- | :---: | :--- |
 | `TaskBuilderTest` | 5 / 5 | Default values, optional fields, validation rejections, tag immutability, `Builder.from()` |
-| `CommandHistoryTest` | 6 / 6 | Add/Edit/Toggle/Delete execute, undo, redo, index/ID restoration, redo stack clearing |
+| `CommandHistoryTest` | 7 / 7 | Add/Edit/Toggle/Delete execute, undo, redo, index/ID restoration, redo stack clearing, failed command safety, failing-undo stack preservation (v1.1.0) |
 | `TaskExporterAdapterTest` | 3 / 3 | Commons CSV RFC 4180 escaping, Gson JSON formatting, adapter swapping, UTF-8 file export |
-| `TaskObserverTest` | 6 / 6 | Typed `TaskEvent` broadcasts, automatic Undo/Redo notifications, persistent `AuditFileLoggerObserver` disk writes, unsubscribe, duplicate guard, failed mutation safety |
-| `MvcArchitectureTest` | 2 / 2 | Zero View/Controller imports or console prints in Model; Controller depends on abstractions only |
-| **Total** | **22 / 22** | **0 failed, 0 skipped** |
+| `TaskObserverTest` | 7 / 7 | Typed `TaskEvent` broadcasts, automatic Undo/Redo notifications, persistent `AuditFileLoggerObserver` disk writes, unsubscribe, duplicate guard, failed mutation safety, failing-observer isolation (v1.1.0) |
+| `MvcArchitectureTest` | 2 / 2 | Zero View/Controller imports or `System.out`/`System.err` calls in Model; Controller has no `TaskConsoleView` reference or direct console printing *(verified via source-file inspection)* |
+| **Total** | **24 / 24** | **0 failed, 0 skipped** |
+
+Note that `TaskObserverTest` covers both failed model mutations (`failedDeleteOrReplaceDoesNotNotifyObservers`, verifying no spurious events on invalid mutations) and failing-observer isolation (`throwingObserverDoesNotBlockSubsequentObservers`, added in v1.1.0).
 
 Sample persistent audit log output written automatically by `AuditFileLoggerObserver` to `task_audit.log`:
 
@@ -963,21 +543,63 @@ Sample persistent audit log output written automatically by `AuditFileLoggerObse
 
 ---
 
-## 7. Conclusion
+## 9. Runtime Evidence
 
-The To-Do List Management System satisfies every objective of Lab 01. Strict MVC dependency isolation is enforced and automatically verified by `MvcArchitectureTest`, and all four GoF patterns—Builder, Adapter, Command, and Observer—address genuine architectural requirements with full traceability between their UML class diagrams, package structures, and Java 21 implementations. Pairing this architecture with four GitHub engineering utilities (Actions CI, Issue templates, PR workflow, and Semantic Releases) ensures reproducible builds and 22/22 passing automated tests.
+Figures 8 through 13 document the live multi-window Swing application, reversible Undo/Redo synchronization, persistent disk auditing, GitHub Actions CI execution, local JUnit 5 verification, and exported CSV/JSON outputs.
+
+As shown in Figure 8, launching `project\run.bat` opens `TaskManagerFrame`, `LiveStatsDashboardFrame`, and `ActivityAlertsFrame` side by side. All three windows subscribe to the same `TaskModel` subject and remain synchronized through `TaskEvent` broadcasts without holding references to one another.
+
+![Figure 8. Live Multi-Window Swing Application Showing Real-Time Observer Synchronization](fig8_three_windows.png)
+
+*Figure 8. Live Multi-Window Swing Application Showing Real-Time Observer Synchronization Across Three Independent Frames.*
+
+Figure 9 illustrates multi-step Undo and Redo managed by `CommandHistory`, confirming that reversed mutations restore the exact task ID and table row position while automatically refreshing the productivity KPIs and alert stream.
+
+> **[IMAGE: fig9_undo_redo.png]**
+
+*Figure 9. Before-and-After Undo/Redo Execution Preserving Exact Task IDs and Row Ordering Across All Windows.*
+
+Figure 10 displays the persistent audit trail appended automatically to `project/task_audit.log` by `AuditFileLoggerObserver`, recording timestamped `[ADDED]`, `[UPDATED]`, `[DELETED]`, and `[RESTORED]` entries.
+
+> **[IMAGE: fig10_audit_log.png]**
+
+*Figure 10. Persistent Audit Log Automatically Written to `task_audit.log` by `AuditFileLoggerObserver`.*
+
+Figures 11 and 12 verify automated quality checks remotely in GitHub Actions (`Java 21 CI — Maven & JUnit 5` on `ubuntu-latest` with Temurin JDK 21) and locally via `test.bat` / `mvn -B test`.
+
+> **[IMAGE: fig11_github_actions_ci.png]**
+
+*Figure 11. Passing GitHub Actions CI Workflow Run on `Mohamed1slem/todo-list`.*
+
+> **[IMAGE: fig12_junit_output.png]**
+
+*Figure 12. Local JUnit 5 Execution Confirming 24 / 24 Passing Tests (0 Failed, 0 Skipped).*
+
+Finally, Figure 13 presents sample outputs produced by `CsvTaskExportAdapter` (Apache Commons CSV with RFC 4180 escaping) and `JsonTaskExportAdapter` (Google Gson pretty-printed JSON) from the same task collection.
+
+> **[IMAGE: fig13_export_samples.png]**
+
+*Figure 13. Exported `tasks_export.csv` and `tasks_export.json` Outputs Generated via the `TaskExporter` Adapters.*
 
 ---
 
-## 8. Recommendations and Next Steps
+## 10. Conclusion
 
-1. **Database Persistence Adapter:** Introduce a `TaskStorage` interface with a SQLite implementation alongside the existing JSON file storage to support larger task volumes.
-2. **Scheduled Deadline Reminders:** Add a background `ScheduledExecutorService` monitor that emits overdue reminder events into the existing `TaskObserver` pipeline.
-3. **Automated GUI Testing:** Integrate AssertJ Swing or headless EDT verification tests to validate table rendering and dialog workflows automatically in CI.
+Building the To-Do List Management System under strict MVC and four GoF design patterns demonstrated how architectural boundaries pay off in testability and extensibility. Enforcing zero Model-to-UI imports via `MvcArchitectureTest` forced every cross-cutting requirement—live KPIs, overdue alerts, and disk auditing—through the Model-owned `TaskObserver` contract, proving that multiple independent Swing windows and non-UI subscribers can stay synchronized without a single manual refresh call in the Controller. Pairing this architecture with four GitHub engineering utilities (Actions CI, Issue templates, PR workflow, and Semantic Versioning Releases) turned static lab code into a continuously verified deliverable with 24/24 passing tests.
+
+The hardest engineering challenges were: (1) preserving exact task IDs and list indices during multi-step Undo/Redo without abandoning `Task` immutability—solved by pairing `Task.Builder.from()` with `TaskModel.restoreTaskAt()`; (2) ensuring Swing Event Dispatch Thread safety across three concurrent windows while keeping `TaskModel` free of `javax.swing` imports; and (3) serializing Java 21 `LocalDate` fields cleanly through Google Gson without triggering JDK module reflection errors. Critically auditing v1.0.0 also led to two immediate v1.1.0 hardening fixes—observer exception isolation and peek-before-pop undo/redo safety—while leaving three documented items (pure `build()`, bounded history, and asynchronous audit logging) as a clear roadmap for future iterations.
 
 ---
 
-## 9. References (IEEE)
+## 11. Recommendations and Next Steps
+
+1. **Complete Remaining Hardening Items:** Address the three open items in Table 3—side-effect-free `Task.Builder.build()`, bounded `CommandHistory` capacity, and single-threaded async disk logging in `AuditFileLoggerObserver`.
+2. **Database Persistence Adapter:** Introduce a `TaskStorage` interface implementation backed by SQLite alongside JSON file storage for larger task volumes.
+3. **Automated GUI Testing:** Integrate AssertJ Swing or headless EDT verification tests into `.github/workflows/ci.yml` to validate table rendering and dialog workflows automatically.
+
+---
+
+## 12. References (IEEE)
 
 [1] E. Gamma, R. Helm, R. Johnson, and J. Vlissides, *Design Patterns: Elements of Reusable Object-Oriented Software*. Reading, MA, USA: Addison-Wesley, 1994.
 
@@ -993,9 +615,21 @@ The To-Do List Management System satisfies every objective of Lab 01. Strict MVC
 
 ---
 
-## 10. Appendix A: Build, Execution, and Project Structure
+## 13. Appendix A: Build, Execution, and Project Structure
 
 - **Compile:** `project\compile.bat` (JDK 21 `javac`, UTF-8, outputs to `target\classes` and `target\test-classes`)
-- **Run Automated Tests:** `project\test.bat` or `mvn -B test` (executes all 22 JUnit 5 tests)
+- **Run Automated Tests:** `project\test.bat` or `mvn -B test` (executes all 24 JUnit 5 tests)
 - **Launch Multi-Window Swing GUI:** `project\run.bat` (opens `TaskManagerFrame`, `LiveStatsDashboardFrame`, and `ActivityAlertsFrame` side-by-side and logs events to `task_audit.log`)
 - **Launch Optional Console Mode:** `java -cp "target\classes;lib\commons-csv-1.10.0.jar;lib\gson-2.11.0.jar" com.todolist.Main --cli`
+
+---
+
+## 14. Appendix B: Full Source Code Reference (GitHub Links)
+
+To keep the main body focused on architectural analysis, full listings of boilerplate getters, Swing layout setup, and repetitive command classes are hosted in the public repository (`https://github.com/Mohamed1slem/todo-list`):
+
+- **Builder Pattern:** `project/src/main/java/com/todolist/model/Task.java`, `Priority.java`
+- **Adapter Pattern:** `project/src/main/java/com/todolist/model/export/TaskExporter.java`, `CsvTaskExportAdapter.java`, `JsonTaskExportAdapter.java`
+- **Command Pattern:** `project/src/main/java/com/todolist/controller/command/Command.java`, `CommandHistory.java`, `AddTaskCommand.java`, `EditTaskCommand.java`, `ToggleTaskStatusCommand.java`, `DeleteTaskCommand.java`
+- **Observer Pattern:** `project/src/main/java/com/todolist/model/TaskModel.java`, `model/observer/TaskSubject.java`, `TaskObserver.java`, `TaskEvent.java`, `AuditFileLoggerObserver.java`, `view/swing/TaskManagerFrame.java`, `LiveStatsDashboardFrame.java`, `ActivityAlertsFrame.java`
+- **Architecture & Unit Tests:** `project/src/test/java/com/todolist/MvcArchitectureTest.java`, `TaskBuilderTest.java`, `CommandHistoryTest.java`, `TaskExporterAdapterTest.java`, `TaskObserverTest.java`

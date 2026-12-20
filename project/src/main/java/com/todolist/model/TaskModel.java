@@ -26,6 +26,7 @@ public class TaskModel implements TaskSubject {
 
     private final TaskStorage storage;
     private final List<TaskObserver> observers = new ArrayList<>();
+    private final List<RuntimeException> lastNotificationErrors = new ArrayList<>();
 
     public TaskModel(TaskStorage storage) {
         if (storage == null) {
@@ -56,13 +57,22 @@ public class TaskModel implements TaskSubject {
         if (event == null) {
             throw new IllegalArgumentException("TaskEvent cannot be null.");
         }
+        lastNotificationErrors.clear();
         for (TaskObserver observer : new ArrayList<>(observers)) {
-            observer.onTasksChanged(event);
+            try {
+                observer.onTasksChanged(event);
+            } catch (RuntimeException ex) {
+                lastNotificationErrors.add(ex);
+            }
         }
     }
 
     public int getObserverCount() {
         return observers.size();
+    }
+
+    public List<RuntimeException> getLastNotificationErrors() {
+        return Collections.unmodifiableList(lastNotificationErrors);
     }
 
     /**

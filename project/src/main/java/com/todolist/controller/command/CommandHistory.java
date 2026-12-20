@@ -46,8 +46,9 @@ public class CommandHistory {
         if (undoStack.isEmpty()) {
             return Optional.empty();
         }
-        Command command = undoStack.pop();
+        Command command = undoStack.peek();
         command.undo();
+        undoStack.pop();
         redoStack.push(command);
         return Optional.of(command.getDescription());
     }
@@ -56,8 +57,9 @@ public class CommandHistory {
         if (redoStack.isEmpty()) {
             return Optional.empty();
         }
-        Command command = redoStack.pop();
+        Command command = redoStack.peek();
         command.execute();
+        redoStack.pop();
         undoStack.push(command);
         return Optional.of(command.getDescription());
     }

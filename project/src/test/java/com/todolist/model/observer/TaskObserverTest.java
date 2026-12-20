@@ -176,4 +176,22 @@ class TaskObserverTest {
 
         assertEquals(0, observer.events.size());
     }
+
+    @Test
+    void throwingObserverDoesNotBlockSubsequentObservers() {
+        TaskModel model = new TaskModel(new TaskStorage());
+        TaskObserver failingObserver = event -> {
+            throw new IllegalStateException("Simulated observer failure");
+        };
+        RecordingObserver healthyObserver = new RecordingObserver();
+
+        model.addObserver(failingObserver);
+        model.addObserver(healthyObserver);
+
+        model.addTask(new Task.Builder("Resilient broadcast").build());
+
+        assertEquals(1, healthyObserver.events.size());
+        assertEquals(1, model.getLastNotificationErrors().size());
+        assertTrue(model.getLastNotificationErrors().get(0).getMessage().contains("Simulated observer failure"));
+    }
 }
