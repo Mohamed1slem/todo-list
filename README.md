@@ -33,7 +33,7 @@ An interactive **Java 21** multi-window **Swing** To-Do List Management Applicat
 │       │   ├── model/                 # Task, Task.Builder, Priority, TaskModel, storage/, export/, observer/
 │       │   ├── view/                  # TaskView, TaskConsoleView, TaskStatsObserver
 │       │   └── controller/            # TaskController, command/
-│       └── test/java/com/todolist/    # 5 JUnit 5 test suites (21 tests)
+│       └── test/java/com/todolist/    # 5 JUnit 5 test suites (22 tests)
 └── report/                            # Lab report & per-pattern UML diagrams
     ├── REPORT.md
     ├── Report_Lab01_MCLDP.docx
@@ -85,9 +85,20 @@ mvn compile exec:java
 
 ---
 
+## GitHub Engineering Workflow & Utilities (4 Features)
+
+This public repository applies four GitHub engineering utilities to enforce automated verification, structured collaboration, and formal release tracking:
+
+1. **GitHub Actions CI (`.github/workflows/ci.yml`)**: Automatically compiles the project under **Temurin JDK 21** and runs all **22 JUnit 5 + `MvcArchitectureTest`** checks (`mvn -B test`) on every push and Pull Request to `main`, surfaced via the live CI badge above.
+2. **GitHub Issues & Structured Templates (`.github/ISSUE_TEMPLATE/`)**: Standardized `bug_report.md` and `feature_request.md` templates requiring MVC layer identification and test acceptance criteria (demonstrated via tracked and closed Issues `#1` and `#2`).
+3. **Pull Requests & PR Template (`.github/PULL_REQUEST_TEMPLATE.md`)**: Feature-branch review workflow with a mandatory verification checklist (JDK 21 compilation, JUnit 5 pass, strict MVC isolation, documentation sync) and automatic issue closure (demonstrated via merged PR `#3` from `feature/github-ci-and-docs` into `main`).
+4. **GitHub Releases (Semantic Versioning)**: Tagged milestone release **`v1.0.0 — Lab 01 Final Submission (MVC + 4 GoF Patterns)`** archiving the verified submission state.
+
+---
+
 ## Report & UML Diagrams
 
-- **Written Report:** [report/REPORT.md](report/REPORT.md) | [report/Report_Lab01_MCLDP.pdf](report/Report_Lab01_MCLDP.pdf)
+- **Written Report (with inline UML Class Diagrams, Code Structure, Source Code & GitHub Workflow):** [report/REPORT.md](report/REPORT.md) | [report/Report_Lab01_MCLDP.docx](report/Report_Lab01_MCLDP.docx) | [report/Report_Lab01_MCLDP.pdf](report/Report_Lab01_MCLDP.pdf)
 
 ### High-Level MVC Architecture Overview
 ![MVC Architecture Overview](report/UML_MVC_Architecture.png)
@@ -103,6 +114,3 @@ mvn compile exec:java
 
 ### Behavioral Pattern — Observer
 ![Observer Class Diagram](report/UML_Class_Observer.png)
-
-### Runtime Sequence Diagram (Command Execute & Undo + Observer Broadcast)
-![UML Sequence Diagram](report/UML_Sequence_Diagram.png)
