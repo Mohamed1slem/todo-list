@@ -47,7 +47,7 @@ This technical report documents the design, implementation, and verification of 
 
 The Model layer (`com.todolist.model`) maintains zero dependencies on user interface or controller packages, verified automatically by `MvcArchitectureTest`. In particular, the **Observer** pattern broadcasts immutable `TaskEvent` payloads from `TaskModel` (Concrete Subject) to four decoupled subscribers: three independent Java Swing windows (`TaskManagerFrame`, `LiveStatsDashboardFrame`, `ActivityAlertsFrame`) updating on the Event Dispatch Thread (EDT) [3] and a persistent disk audit logger (`AuditFileLoggerObserver` writing to `task_audit.log`).
 
-Beyond application architecture, the public repository adopts four **GitHub engineering utilities**—**GitHub Actions CI**, **Issues & Templates**, **Pull Requests & Templates**, and **Semantic Versioning (SemVer) Releases (`v1.0.0`)**—to automate quality verification and maintain traceable software delivery. Following a critical design review (v1.1.0), per-observer exception isolation and peek-before-pop undo/redo safety were implemented and verified; all **24 JUnit 5 tests across 5 test suites pass** with zero failures or skipped cases.
+Beyond application architecture, the public repository adopts four **GitHub engineering utilities**—**GitHub Actions CI**, **Issues & Templates**, **Pull Requests & Templates**, and **Semantic Versioning (SemVer) Releases (`v1.0.0`)**—to automate quality verification and maintain traceable software delivery. Following a post-release design review of `v1.0.0`, two hardening fixes (per-observer exception isolation and peek-before-pop undo/redo safety) were committed to `main` (designated `v1.1.0` post-review hardening); all **24 JUnit 5 tests across 5 test suites pass** with zero failures or skipped cases.
 
 ---
 
@@ -182,7 +182,7 @@ public Task build() {
 ```
 
 #### Design Analysis & Trade-offs
-- **Why it matters:** Combining `Task.Builder` with a private constructor and `Collections.unmodifiableList` guarantees that every `Task` reference stored in `TaskModel`, pushed onto `CommandHistory`, or broadcast inside a `TaskEvent` is valid and immutable—eliminating aliasing bugs during Undo/Redo and cross-window EDT rendering. `Builder.from(Task)` makes creating modified copies concise (e.g., `TaskGuiController.editTask()` and `ToggleTaskStatusCommand`).
+- **Why it matters:** Combining `Task.Builder` with a private constructor and `Collections.unmodifiableList` ensures that every `Task` reference stored in `TaskModel`, pushed onto `CommandHistory`, or broadcast inside a `TaskEvent` is valid and immutable—eliminating aliasing bugs during Undo/Redo and cross-window EDT rendering. `Builder.from(Task)` makes creating modified copies concise (e.g., `TaskGuiController.editTask()` and `ToggleTaskStatusCommand`).
 - **Trade-offs:** (1) Builder introduces field duplication between `Task` and `Task.Builder`, increasing boilerplate when adding new attributes. (2) Calling `build()` mutates the builder's own fields during normalization (analyzed in Section 6).
 
 ---
@@ -264,7 +264,7 @@ public String export(List<Task> tasks) {
 ```
 
 #### Design Analysis & Trade-offs
-- **Why it matters:** Isolating Commons CSV and Gson behind `TaskExporter` keeps `TaskModel.exportTasks()` completely vendor-agnostic, guarantees RFC 4180 CSV escaping for embedded commas/quotes, and avoids Java 21 reflective access errors on `java.time.LocalDate` inside Gson by explicitly projecting tasks into `LinkedHashMap` records.
+- **Why it matters:** Isolating Commons CSV and Gson behind `TaskExporter` keeps `TaskModel.exportTasks()` vendor-agnostic, delegates RFC 4180 CSV escaping for embedded commas and quotes to Apache Commons CSV, and avoids Java 21 reflective access errors on `java.time.LocalDate` inside Gson by explicitly projecting tasks into `LinkedHashMap` records.
 - **Trade-offs:** (1) Returning a single `String` from `export(List<Task>)` buffers the entire output in memory, which fits desktop task lists well but would require a streaming `Writer` signature for tens of thousands of records. (2) Both adapters hardcode their output columns/fields rather than accepting user-selected schemas.
 
 ---
@@ -415,9 +415,9 @@ public void notifyObservers(TaskEvent event) {
 ```
 
 ```java
-// AuditFileLoggerObserver.java & LiveStatsDashboardFrame.java — Concrete Observers
+// AuditFileLoggerObserver.java — Concrete Observer #4 (Persistent Disk Logger)
 @Override
-public void onTasksChanged(TaskEvent event) { // AuditFileLoggerObserver
+public void onTasksChanged(TaskEvent event) {
     if (event == null) return;
     String line = event.formatLogLine();
     recordedEntries.add(line);
@@ -431,9 +431,12 @@ public void onTasksChanged(TaskEvent event) { // AuditFileLoggerObserver
         this.lastError = "Failed to write audit log: " + e.getMessage();
     }
 }
+```
 
+```java
+// LiveStatsDashboardFrame.java — Concrete Swing Observer (EDT-Safe UI Refresh)
 @Override
-public void onTasksChanged(TaskEvent event) { // LiveStatsDashboardFrame (EDT-safe)
+public void onTasksChanged(TaskEvent event) {
     Runnable updateUi = () -> updateMetrics(event.getSnapshot());
     if (SwingUtilities.isEventDispatchThread()) {
         updateUi.run();
@@ -444,7 +447,7 @@ public void onTasksChanged(TaskEvent event) { // LiveStatsDashboardFrame (EDT-sa
 ```
 
 #### Design Analysis & Trade-offs
-- **Why it matters:** Passing an immutable `TaskEvent` push payload (`EventType`, timestamp, affected `Task`, and unmodifiable `snapshot`) ensures every observer reads a consistent point-in-time state without calling back into `TaskModel`. Iterating over `new ArrayList<>(observers)` safely permits dynamic unsubscription during notification, and wrapping each callback in `try/catch (RuntimeException)` (v1.1.0) guarantees that one failing observer cannot block sibling windows or the audit log—while avoiding `System.err` so `MvcArchitectureTest` remains satisfied.
+- **Why it matters:** Passing an immutable `TaskEvent` push payload (`EventType`, timestamp, affected `Task`, and unmodifiable `snapshot`) ensures every observer reads a consistent point-in-time state without calling back into `TaskModel`. Iterating over `new ArrayList<>(observers)` safely permits dynamic unsubscription during notification, and wrapping each callback in `try/catch (RuntimeException)` (v1.1.0) ensures that a `RuntimeException` in one observer cannot block sibling windows or the audit log—while avoiding `System.err` so `MvcArchitectureTest` remains satisfied. Any caller holding a `TaskModel` reference can inspect failures from the most recent broadcast via `getLastNotificationErrors()`; the list is cleared at the start of each new `notifyObservers()` call so stale errors do not accumulate. Currently, this accessor is verified in `TaskObserverTest`, while surfacing observer errors in the Swing status bar or an alert dialog remains future work.
 - **Trade-offs:** (1) Push-style full snapshots (`event.getSnapshot()`) simplify observer logic and thread safety, but pass the full list on every mutation rather than incremental diffs. (2) `AuditFileLoggerObserver` still writes synchronously on the calling thread (analyzed in Section 6).
 
 ---
@@ -466,15 +469,19 @@ Table 2 consolidates all four patterns, their rejected alternatives, and their M
 
 ## 5. Dynamic Behavioral Modeling (UML 2.5 Sequence Diagrams)
 
-To complement the static class diagrams in Section 4, Figures 6 and 7 trace runtime collaboration across the Controller, Command History, Model Subject, and all four Observers.
+To complement the static class diagrams in Section 4, Figures 6a, 6b, and 7 trace runtime collaboration across the Controller, Command History, Model Subject, and all four Observers.
 
 ### 5.1 Observer Broadcast on Task Edit
 
-When the user submits the Edit Task dialog in `TaskManagerFrame`, the frame invokes `TaskGuiController.editTask()`. The controller retrieves the existing task via `TaskModel.findTaskById()`, constructs a validated immutable copy using `Task.Builder.from(existing)`, wraps it in an `EditTaskCommand`, and passes it to `CommandHistory.executeCommand()`. After `TaskModel.replaceTask()` persists the change, `notifyObservers()` iterates sequentially over a defensive copy of the registered observers in registration order (`Main.java`): `AuditFileLoggerObserver` appends to `task_audit.log` first on the calling thread, followed by the three Swing windows, each checking `SwingUtilities.isEventDispatchThread()` to update directly on the EDT or dispatch via `SwingUtilities.invokeLater()`.
+For readability, the edit-and-broadcast interaction is split into two focused diagrams. First (Figure 6a), when the user submits the Edit Task dialog in `TaskManagerFrame`, `TaskGuiController.editTask()` retrieves the existing task via `TaskModel.findTaskById()`, constructs a validated immutable copy using `Task.Builder.from(existing)`, wraps it in an `EditTaskCommand`, and passes it to `CommandHistory.executeCommand()`. Second (Figure 6b), after `TaskModel.replaceTask()` persists the change, `notifyObservers()` iterates sequentially over a defensive copy of the registered observers in registration order (`Main.java`): `AuditFileLoggerObserver` appends to `task_audit.log` first on the calling thread, followed by the three Swing windows, each checking `SwingUtilities.isEventDispatchThread()` to update directly on the EDT or dispatch via `SwingUtilities.invokeLater()`.
 
-![Figure 6. UML 2.5 Sequence Diagram — Task Edit Execution and Sequential Observer Broadcast](fig6_seq_observer_edit.png)
+![Figure 6a. UML 2.5 Sequence Diagram — Task Edit Command Execution](fig6a_seq_edit_command.png)
 
-*Figure 6. UML 2.5 Sequence Diagram — Task Edit Execution and Sequential Observer Broadcast.*
+*Figure 6a. UML 2.5 Sequence Diagram — Task Edit Command Execution (`TaskManagerFrame` to `TaskModel`).*
+
+![Figure 6b. UML 2.5 Sequence Diagram — Sequential Observer Broadcast and EDT Dispatch](fig6b_seq_observer_broadcast.png)
+
+*Figure 6b. UML 2.5 Sequence Diagram — Sequential Observer Broadcast and Swing EDT Dispatch (`AuditFileLoggerObserver` and 3 Swing Frames).*
 
 ### 5.2 Command Undo Flow with Event Broadcast
 
@@ -488,17 +495,17 @@ When the user clicks Undo, `TaskManagerFrame.handleUndo()` delegates to `TaskGui
 
 ## 6. Design Trade-offs & Limitations
 
-A critical review of the initial v1.0.0 implementation surfaced five concrete limitations. The first two were resolved in **v1.1.0** with dedicated JUnit 5 regression tests; the remaining three are documented with their runtime impact and planned remediations in Table 3.
+A post-release review of the `v1.0.0` submission surfaced five concrete limitations. The first two were addressed during **v1.1.0 post-review hardening** on `main` with dedicated JUnit 5 regression tests; the remaining three are documented with their runtime impact and planned remediations in Table 3.
 
 **Table 3.** Identified Implementation Limitations, Status, Runtime Impact, and Concrete Fixes.
 
 | # | Limitation | Status | Runtime Impact | Concrete Fix |
 | :-: | :--- | :---: | :--- | :--- |
-| **1** | **Unprotected observer loop (`TaskModel.notifyObservers`)** | **Resolved in v1.1.0** | Previously, one throwing observer aborted the loop and left sibling windows and `task_audit.log` out of sync. | Wrapped each `observer.onTasksChanged(event)` in `try/catch (RuntimeException)` and recorded errors in `getLastNotificationErrors()` (verified by `TaskObserverTest`). |
+| **1** | **Unprotected observer loop (`TaskModel.notifyObservers`)** | **Resolved in v1.1.0** | Previously, one throwing observer aborted the loop and left sibling windows and `task_audit.log` out of sync. | Wrapped each `observer.onTasksChanged(event)` in `try/catch (RuntimeException)` and recorded errors in `getLastNotificationErrors()` (cleared on each broadcast, verified in `TaskObserverTest`; UI surfacing is future work). |
 | **2** | **Eager stack pop in `CommandHistory.undo()` / `redo()`** | **Resolved in v1.1.0** | Previously, an exception during `undo()` or `execute()` permanently lost the popped command from history. | Switched to `peek()` before invoking `undo()` / `execute()`, popping and pushing only after success (verified by `CommandHistoryTest`). |
 | **3** | **Self-mutating `Task.Builder.build()`** | Open | Reusing a `Builder` across multiple `build()` calls carries over normalized fields/tags as a side effect. | Compute normalized local variables inside `build()` and pass them to a package-private `Task(...)` constructor without mutating `Builder` fields. |
 | **4** | **Unbounded `undoStack` in `CommandHistory`** | Open | Long sessions retain immutable `Task` snapshots indefinitely, causing linear memory growth. | Add a configurable `maxHistorySize` (e.g., 100) and evict via `undoStack.removeLast()` when exceeded. |
-| **5** | **Synchronous disk I/O on Swing EDT (`AuditFileLoggerObserver`)** | Open | Slow disks or cloud-synced folders can briefly stall the Swing EDT during `Files.writeString(...)`. | Offload disk appends to `Executors.newSingleThreadExecutor()` to preserve ordering without blocking the EDT. |
+| **5** | **Synchronous disk I/O on Swing EDT (`AuditFileLoggerObserver`)** | Open | Slow disks or cloud-synced folders can briefly stall the Swing EDT during `Files.writeString(...)`. In our test environment, the project's storage and audit log reside inside a OneDrive-synchronized workspace (as seen in Figure 8's status bar), making this cloud-sync contention scenario directly relevant in practice. | Offload disk appends to `Executors.newSingleThreadExecutor()` to preserve ordering without blocking the EDT. |
 
 ---
 
@@ -510,10 +517,10 @@ To complement clean object-oriented design with modern software engineering prac
 
 | # | GitHub Utility | Repository Artifact / Evidence | Engineering Purpose |
 | :-: | :--- | :--- | :--- |
-| **1** | **GitHub Actions CI** | `.github/workflows/ci.yml` (`Java 21 CI (Maven & JUnit 5)`) + live README status badge | Automatically checks out the code on `ubuntu-latest`, provisions Temurin JDK 21 with Maven caching, and runs `mvn -B test` (all 24 JUnit 5 + `MvcArchitectureTest` checks) on every push and Pull Request targeting `main`. |
+| **1** | **GitHub Actions CI** | `.github/workflows/ci.yml` (`Java 21 CI (Maven & JUnit 5)`) + live README status badge | Automatically checks out the code on `ubuntu-latest`, provisions Temurin JDK 21 with Maven caching, and runs `mvn -B test`, executing all 24 JUnit 5 tests across 5 suites (including the 2 `MvcArchitectureTest` checks) on every push and Pull Request targeting `main`. |
 | **2** | **GitHub Issues & Templates** | `.github/ISSUE_TEMPLATE/bug_report.md`, `.github/ISSUE_TEMPLATE/feature_request.md`, closed Issues `#1` & `#2` | Standardizes defect reporting and enhancement proposals by requiring affected MVC layers, reproduction steps, and `MvcArchitectureTest` acceptance criteria. |
 | **3** | **Pull Requests & PR Template** | `.github/PULL_REQUEST_TEMPLATE.md`, merged PR `#3` (`feature/github-ci-and-docs` -> `main`) | Enforces a feature-branch review workflow with a mandatory verification checklist (JDK 21 build, JUnit 5 pass, strict MVC isolation, documentation sync) and automatic issue closure (`Closes #1`, `Closes #2`). |
-| **4** | **Semantic Versioning (SemVer) Releases** | Release `v1.0.0 — Lab 01 Final Submission (MVC + 4 GoF Patterns)` | Publishes an immutable, semantically versioned milestone snapshot of the verified Lab 01 codebase and technical report for grading and archival. |
+| **4** | **Semantic Versioning (SemVer) Releases** | Release `v1.0.0 — Lab 01 Final Submission` (followed by `v1.1.0` post-review hardening on `main`) | Publishes an immutable, semantically versioned baseline snapshot of the Lab 01 deliverable for grading and archival. |
 
 ---
 
@@ -585,9 +592,9 @@ Finally, Figure 13 presents sample outputs produced by `CsvTaskExportAdapter` (A
 
 ## 10. Conclusion
 
-Building the To-Do List Management System under strict MVC and four GoF design patterns demonstrated how architectural boundaries pay off in testability and extensibility. Enforcing zero Model-to-UI imports via `MvcArchitectureTest` forced every cross-cutting requirement—live KPIs, overdue alerts, and disk auditing—through the Model-owned `TaskObserver` contract, proving that multiple independent Swing windows and non-UI subscribers can stay synchronized without a single manual refresh call in the Controller. Pairing this architecture with four GitHub engineering utilities (Actions CI, Issue templates, PR workflow, and Semantic Versioning Releases) turned static lab code into a continuously verified deliverable with 24/24 passing tests.
+Building the To-Do List Management System under strict MVC and four GoF design patterns demonstrated how architectural boundaries pay off in testability and extensibility. Enforcing zero Model-to-UI imports via `MvcArchitectureTest` forced every cross-cutting requirement—live KPIs, overdue alerts, and disk auditing—through the Model-owned `TaskObserver` contract, demonstrating that multiple independent Swing windows and non-UI subscribers can stay synchronized without any cross-window refresh calls in `TaskGuiController`. Pairing this architecture with four GitHub engineering utilities (Actions CI, Issue templates, PR workflow, and Semantic Versioning Releases) turned static lab code into a continuously verified deliverable with 24/24 passing tests.
 
-The hardest engineering challenges were: (1) preserving exact task IDs and list indices during multi-step Undo/Redo without abandoning `Task` immutability—solved by pairing `Task.Builder.from()` with `TaskModel.restoreTaskAt()`; (2) ensuring Swing Event Dispatch Thread safety across three concurrent windows while keeping `TaskModel` free of `javax.swing` imports; and (3) serializing Java 21 `LocalDate` fields cleanly through Google Gson without triggering JDK module reflection errors. Critically auditing v1.0.0 also led to two immediate v1.1.0 hardening fixes—observer exception isolation and peek-before-pop undo/redo safety—while leaving three documented items (pure `build()`, bounded history, and asynchronous audit logging) as a clear roadmap for future iterations.
+The hardest engineering challenges were: (1) preserving exact task IDs and list indices during multi-step Undo/Redo without abandoning `Task` immutability—solved by pairing `Task.Builder.from()` with `TaskModel.restoreTaskAt()`; (2) ensuring Swing Event Dispatch Thread safety across three concurrent windows while keeping `TaskModel` free of `javax.swing` imports; and (3) serializing Java 21 `LocalDate` fields cleanly through Google Gson without triggering JDK module reflection errors. Critically auditing the `v1.0.0` release also motivated two post-review hardening improvements on `main`—observer exception isolation and peek-before-pop undo/redo safety—while leaving three documented items (pure `build()`, bounded history, and asynchronous audit logging) as a clear roadmap for future iterations.
 
 ---
 
