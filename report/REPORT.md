@@ -586,7 +586,7 @@ Finally, Figure 13 shows side-by-side outputs exported from the same `tasks_data
 
 ![Figure 13. Matching CSV and JSON Exports](fig13_export_samples.png)
 
-*Figure 13. Matching `tasks_export.csv` and `tasks_export.json` Outputs Exported from the Same Task Collection (IDs `#13`–`#16`, formatted from actual exported files).*
+*Figure 13. Matching `tasks_export.csv` and `tasks_export.json` Outputs Exported from the Same Task Collection (IDs `#13`–`#16`, excerpt formatted from actual exported files).*
 
 ---
 
