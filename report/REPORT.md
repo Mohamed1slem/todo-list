@@ -560,33 +560,33 @@ As shown in Figure 8, launching `project\run.bat` opens `TaskManagerFrame`, `Liv
 
 *Figure 8. Live Multi-Window Swing Application Showing Real-Time Observer Synchronization Across Three Independent Frames.*
 
-Figure 9 illustrates multi-step Undo and Redo managed by `CommandHistory`, confirming that reversed mutations restore the exact task ID and table row position while automatically refreshing the productivity KPIs and alert stream.
+Figure 9 illustrates Undo of a task edit managed by `CommandHistory`: after editing Task `#16` to `"islem"`, clicking Undo restores its previous title (`"ggg"`), enables the `Redo` button, and updates the live activity stream across all windows automatically. *(Exact middle-row index restoration after deletion is verified programmatically in `CommandHistoryTest.deleteTaskCommandRestoresTaskAtExactOriginalIndex()`.)*
 
-![Figure 9. Before-and-After Undo/Redo Execution](fig9_undo_redo.png)
+![Figure 9. Before-and-After Undo of an Edit on Task #16](fig9_undo_redo.png)
 
-*Figure 9. Before-and-After Undo/Redo Execution Preserving Exact Task IDs and Row Ordering Across All Windows.*
+*Figure 9. Before-and-After Undo of an Edit on Task `#16`, Restoring the Previous State and Enabling Redo Across All Windows.*
 
-Figure 10 displays the persistent audit trail appended automatically to `project/task_audit.log` by `AuditFileLoggerObserver`, recording timestamped `[ADDED]`, `[UPDATED]`, `[DELETED]`, and `[RESTORED]` entries.
+Figure 10 reproduces an excerpt from `project/task_audit.log` written automatically by `AuditFileLoggerObserver`, showing timestamped `[ADDED]`, `[UPDATED]`, `[DELETED]`, and `[RESTORED]` entries.
 
-![Figure 10. Persistent Audit Log in task_audit.log](fig10_audit_log.png)
+![Figure 10. Excerpt from project/task_audit.log](fig10_audit_log.png)
 
-*Figure 10. Persistent Audit Log Automatically Written to `task_audit.log` by `AuditFileLoggerObserver`.*
+*Figure 10. Persistent Audit Log Written to `project/task_audit.log` by `AuditFileLoggerObserver` (formatted excerpt reproduced from actual log file).*
 
-Figures 11 and 12 verify automated quality checks remotely in GitHub Actions (`Java 21 CI — Maven & JUnit 5` on `ubuntu-latest` with Temurin JDK 21) and locally via `test.bat` / `mvn -B test`.
+Figures 11 and 12 verify automated quality checks remotely in GitHub Actions (`Java 21 CI — Maven & JUnit 5` on `ubuntu-latest` with Temurin JDK 21) and locally via `test.bat`.
 
 ![Figure 11. Passing GitHub Actions CI Workflow Run](fig11_github_actions_ci.png)
 
 *Figure 11. Passing GitHub Actions CI Workflow Run on `Mohamed1slem/todo-list`.*
 
-![Figure 12. Local JUnit 5 Execution Confirming 24/24 Passing Tests](fig12_junit_output.png)
+![Figure 12. Local JUnit 5 Execution Output from project\test.bat](fig12_junit_output.png)
 
-*Figure 12. Local JUnit 5 Execution Confirming 24 / 24 Passing Tests (0 Failed, 0 Skipped).*
+*Figure 12. Local JUnit 5 Execution via `project\test.bat` Confirming 24 / 24 Passing Tests, 0 Failed, 0 Skipped (formatted from actual terminal output).*
 
-Finally, Figure 13 presents sample outputs produced by `CsvTaskExportAdapter` (Apache Commons CSV with RFC 4180 escaping) and `JsonTaskExportAdapter` (Google Gson pretty-printed JSON) from the same task collection.
+Finally, Figure 13 shows side-by-side outputs exported from the same `tasks_data.json` state (Tasks `#13`–`#16`) by `CsvTaskExportAdapter` (Apache Commons CSV with RFC 4180 escaping) and `JsonTaskExportAdapter` (Google Gson pretty-printed JSON).
 
-![Figure 13. Exported CSV and JSON Outputs](fig13_export_samples.png)
+![Figure 13. Matching CSV and JSON Exports](fig13_export_samples.png)
 
-*Figure 13. Exported `tasks_export.csv` and `tasks_export.json` Outputs Generated via the `TaskExporter` Adapters.*
+*Figure 13. Matching `tasks_export.csv` and `tasks_export.json` Outputs Exported from the Same Task Collection (IDs `#13`–`#16`, formatted from actual exported files).*
 
 ---
 
