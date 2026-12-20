@@ -541,7 +541,7 @@ The project compiles under JDK 21 (`compile.bat` / Maven) and is verified locall
 
 Note that `TaskObserverTest` covers both failed model mutations (`failedDeleteOrReplaceDoesNotNotifyObservers`, verifying no spurious events on invalid mutations) and failing-observer isolation (`throwingObserverDoesNotBlockSubsequentObservers`, added in v1.1.0).
 
-Sample persistent audit log output written automatically by `AuditFileLoggerObserver` to `task_audit.log`:
+Sample persistent audit log output written automatically by `AuditFileLoggerObserver` during a `TaskObserverTest` run (separate from the interactive GUI session shown in Figure 10):
 
 ```text
 [2026-12-06 19:25:43] [ADDED] Task #1 added: "Audit Me" (Total tasks: 1)
