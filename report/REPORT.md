@@ -533,7 +533,7 @@ The project compiles under JDK 21 (`compile.bat` / Maven) and is verified locall
 | Test Suite | Passed / Total | Verified Behavior |
 | :--- | :---: | :--- |
 | `TaskBuilderTest` | 5 / 5 | Default values, optional fields, validation rejections, tag immutability, `Builder.from()` |
-| `CommandHistoryTest` | 7 / 7 | Add/Edit/Toggle/Delete execute, undo, redo, index/ID restoration, redo stack clearing, failed command safety, failing-undo stack preservation (v1.1.0) |
+| `CommandHistoryTest` | 7 / 7 | Add/Edit/Toggle/Delete execute, undo, redo, index/ID restoration, redo stack clearing, failed command safety, stack preserved after a failing undo (v1.1.0) |
 | `TaskExporterAdapterTest` | 3 / 3 | Commons CSV RFC 4180 escaping, Gson JSON formatting, adapter swapping, UTF-8 file export |
 | `TaskObserverTest` | 7 / 7 | Typed `TaskEvent` broadcasts, automatic Undo/Redo notifications, persistent `AuditFileLoggerObserver` disk writes, unsubscribe, duplicate guard, failed mutation safety, failing-observer isolation (v1.1.0) |
 | `MvcArchitectureTest` | 2 / 2 | Zero View/Controller imports or `System.out`/`System.err` calls in Model; Controller has no `TaskConsoleView` reference or direct console printing *(verified via source-file inspection)* |
